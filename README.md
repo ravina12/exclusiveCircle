@@ -1,97 +1,128 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# ExclusiveCircle — React Native Static Screens
+### Midnight Rose Design System · Phase 1 MVP
 
-# Getting Started
+---
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## 📦 Install Dependencies
 
-## Step 1: Start Metro
-
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
-
-To start the Metro dev server, run the following command from the root of your React Native project:
-
-```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+```bash
+npm install @react-navigation/native @react-navigation/native-stack @react-navigation/bottom-tabs
+npm install react-native-screens react-native-safe-area-context
 ```
 
-## Step 2: Build and run your app
+> If using **Expo**:
+> ```bash
+> npx expo install react-native-screens react-native-safe-area-context
+> ```
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+---
 
-### Android
+## 🗂 Files Delivered
 
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+```
+ExclusiveCircle/
+├── App.jsx                                   ← Entry point
+│
+├── src/
+│   ├── theme/
+│   │   └── index.js                          ← Midnight Rose colors, spacing, radius
+│   │
+│   ├── components/common/
+│   │   └── index.js                          ← GradientButton, TabBar, FieldBox,
+│   │                                            BackButton, IconButton, AvatarBox,
+│   │                                            MonoText, SectionLabel, FakeStatusBar
+│   │
+│   ├── navigation/
+│   │   └── RootNavigator.jsx                 ← Full nav: Auth flow + Tab + Stack
+│   │
+│   └── screens/
+│       ├── auth/
+│       │   ├── SplashScreen.jsx              ← Animated rings + loading bar
+│       │   ├── OnboardingScreen.jsx          ← Social login (Google/FB/Phone)
+│       │   ├── OTPVerifyScreen.jsx           ← Phone verify + OTP boxes
+│       │   └── ProfileSetupScreen.jsx        ← Name/handle/bio/interest picker
+│       │
+│       ├── chats/
+│       │   ├── ChatsListScreen.jsx           ← Chat list + FAB + search
+│       │   └── GroupChatScreen.jsx           ← Chat + CaptureBubble + NewsPanel
+│       │
+│       ├── explore/
+│       │   └── ExploreScreen.jsx             ← Distance + category filters + group grid
+│       │
+│       ├── profile/
+│       │   └── ProfileScreen.jsx             ← Cover + AP card + groups + settings
+│       │
+│       ├── group/
+│       │   ├── CreateGroupStep1.jsx          ← Group info + category + visibility
+│       │   └── CreateGroupStep2.jsx          ← Quiz builder (Q cards + option picker)
+│       │
+│       └── quiz/
+│           └── QuizScreen.jsx                ← 8Q MCQ gate with progress bar
 ```
 
-### iOS
+---
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+## 🚀 How to Add to Your Existing Project
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+1. **Copy** the `src/` folder and `App.jsx` into your project root.
+2. **Install** the dependencies above.
+3. **Wrap your app** — in your existing `App.jsx` (or `index.js`), swap the root component to `<RootNavigator />`:
+   ```jsx
+   import RootNavigator from './src/navigation/RootNavigator';
+   export default function App() {
+     return <RootNavigator />;
+   }
+   ```
+4. **SafeAreaProvider** — if not already in your app, wrap RootNavigator:
+   ```jsx
+   import { SafeAreaProvider } from 'react-native-safe-area-context';
+   // ...
+   <SafeAreaProvider><RootNavigator /></SafeAreaProvider>
+   ```
 
-```sh
-bundle install
-```
+---
 
-Then, and every time you update your native dependencies, run:
+## 🎨 Midnight Rose Token Reference
 
-```sh
-bundle exec pod install
-```
+| Token | Value | Usage |
+|---|---|---|
+| `colors.bg` | `#110A10` | Screen backgrounds |
+| `colors.bg3` | `#200D18` | Cards, inputs, surface |
+| `colors.rose` | `#D4537E` | Primary accent, CTAs, active states |
+| `colors.rose2` | `#ED93B1` | Hover / light accent |
+| `colors.roseDim` | `rgba(212,83,126,0.12)` | Tinted chip / badge backgrounds |
+| `colors.white` | `#F9EEF3` | Primary text |
+| `colors.muted` | `#8A6070` | Secondary text |
+| `colors.border` | `rgba(212,83,126,0.12)` | Default borders |
+| `colors.border2` | `rgba(212,83,126,0.25)` | Focused borders |
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+---
 
-```sh
-# Using npm
-npm run ios
+## 📱 Screens Covered (12 total)
 
-# OR using Yarn
-yarn ios
-```
+| # | Screen | File |
+|---|---|---|
+| 1 | Splash | `auth/SplashScreen.jsx` |
+| 2 | Onboarding (Social Login) | `auth/OnboardingScreen.jsx` |
+| 3 | OTP Verify | `auth/OTPVerifyScreen.jsx` |
+| 4 | Profile Setup | `auth/ProfileSetupScreen.jsx` |
+| 5 | Chat List | `chats/ChatsListScreen.jsx` |
+| 6 | Group Chat (+ Capture bubble + News) | `chats/GroupChatScreen.jsx` |
+| 7 | Explore (category + distance grid) | `explore/ExploreScreen.jsx` |
+| 8 | Profile | `profile/ProfileScreen.jsx` |
+| 9 | Create Group Step 1 | `group/CreateGroupStep1.jsx` |
+| 10 | Create Group Step 2 (Quiz Builder) | `group/CreateGroupStep2.jsx` |
+| 11 | Quiz Gate (taker view) | `quiz/QuizScreen.jsx` |
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+---
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## ➡️ Next Steps (when you're ready)
 
-## Step 3: Modify your app
+- Replace `FakeStatusBar` with `react-native-safe-area-context`'s `SafeAreaView`
+- Add `expo-linear-gradient` (or `react-native-linear-gradient`) to make the rose gradient button authentic
+- Load `Cormorant Garamond` + `Inter` + `Space Mono` via `expo-font` or `@expo-google-fonts`
+- Wire real state management (Zustand recommended) using the slice structure from the scaffold doc
 
-Now that you have successfully run the app, let's make changes!
+---
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+*ExclusiveCircle · Midnight Rose · Phase 1 Static Screens*

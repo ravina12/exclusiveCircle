@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "415285603275",
+    "project_id": "exclusivecircle",
+    "storage_bucket": "exclusivecircle.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:415285603275:android:b0dcebed11c9399115244e",
+        "android_client_info": {
+          "package_name": "com.exclusivecircle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAEjA-Wpola_DVh1YLTdEcy4CEahvX2LDE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
