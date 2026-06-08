@@ -3,8 +3,10 @@ import React, { useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, Animated, Easing,
 } from 'react-native';
-import { colors, spacing } from '../../theme';
+import { colors } from '../../theme';
 import { MonoText } from '../../components/common';
+import { getStoredTokens, clearTokens, isSessionExpired, updateLastActive } from '../../services/authStorage';
+import { refreshAccessToken, authStore } from '../../services/api';
 
 export default function SplashScreen({ navigation }) {
   const barAnim   = useRef(new Animated.Value(0)).current;
@@ -36,9 +38,33 @@ export default function SplashScreen({ navigation }) {
       ])
     ).start();
 
-    // Auto-navigate after 2.5s
-    const timer = setTimeout(() => navigation?.navigate?.('Onboarding'), 2500);
-    return () => clearTimeout(timer);
+    // Session check — runs in parallel with the 2.5s splash animation
+    let cancelled = false;
+
+    const checkSession = async () => {
+      try {
+        const { refreshToken, lastActiveAt } = await getStoredTokens();
+
+        if (!refreshToken || isSessionExpired(lastActiveAt)) {
+          if (refreshToken) await clearTokens();
+          return 'Onboarding';
+        }
+
+        const fresh = await refreshAccessToken();
+        authStore.setToken(fresh);
+        await updateLastActive();
+        return 'Main';
+      } catch {
+        return 'Onboarding';
+      }
+    };
+
+    Promise.all([checkSession(), new Promise(r => setTimeout(r, 2500))])
+      .then(([dest]) => {
+        if (!cancelled) navigation?.reset?.({ index: 0, routes: [{ name: dest }] });
+      });
+
+    return () => { cancelled = true; };
   }, []);
 
   const barWidth = barAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0%', '80%', '0%'] });

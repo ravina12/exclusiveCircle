@@ -3,7 +3,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
@@ -18,6 +18,7 @@ import ChatsListScreen     from '../screens/chats/ChatsListScreen';
 import GroupChatScreen     from '../screens/chats/GroupChatScreen';
 import ExploreScreen       from '../screens/explore/ExploreScreen';
 import ProfileScreen       from '../screens/profile/ProfileScreen';
+import EditProfileScreen   from '../screens/profile/EditProfileScreen';
 
 // Group creation
 import CreateGroupStep1    from '../screens/group/CreateGroupStep1';
@@ -97,6 +98,13 @@ export default function RootNavigator() {
 
         {/* Main app */}
         <Stack.Screen name="Main"          component={MainTabs} />
+
+        {/* Profile */}
+        <Stack.Screen
+          name="EditProfile"
+          component={EditProfileScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
 
         {/* Modals / sub-screens pushed on top of tabs */}
         <Stack.Screen

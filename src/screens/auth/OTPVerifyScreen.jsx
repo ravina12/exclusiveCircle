@@ -106,7 +106,9 @@ export default function OTPVerifyScreen({ navigation, route }) {
       const credential = await confirmation.confirm(otp);
       const idToken = await credential.user.getIdToken();
       const data = await verifyFirebaseToken(idToken);
-      navigation?.navigate?.(data?.isNewUser === false ? 'Main' : 'ProfileSetup');
+      const isNewUser = data?.isNewUser ?? data?.data?.isNewUser;
+      const dest = isNewUser === false ? 'Main' : 'ProfileSetup';
+      navigation?.reset?.({ index: 0, routes: [{ name: dest }] });
     } catch (e) {
       const isWrongCode = e.code === 'auth/invalid-verification-code' || e.code === 'auth/code-expired';
       if (isWrongCode) {
@@ -141,7 +143,9 @@ export default function OTPVerifyScreen({ navigation, route }) {
       const credential = await signInWithEmailAndPassword(getAuth(), email.trim(), password);
       const idToken = await credential.user.getIdToken();
       const data = await verifyFirebaseToken(idToken);
-      navigation?.navigate?.(data?.isNewUser === false ? 'Main' : 'ProfileSetup');
+      const isNewUser = data?.isNewUser ?? data?.data?.isNewUser;
+      const dest = isNewUser === false ? 'Main' : 'ProfileSetup';
+      navigation?.reset?.({ index: 0, routes: [{ name: dest }] });
     } catch (e) {
       const notFound =
         e.code === 'auth/user-not-found' ||
@@ -174,7 +178,7 @@ export default function OTPVerifyScreen({ navigation, route }) {
       const credential = await createUserWithEmailAndPassword(getAuth(), email.trim(), password);
       const idToken = await credential.user.getIdToken();
       await verifyFirebaseToken(idToken);
-      navigation?.navigate?.('ProfileSetup');
+      navigation?.reset?.({ index: 0, routes: [{ name: 'ProfileSetup' }] });
     } catch (e) {
       Alert.alert('Error', e.message || 'Failed to create account.');
     } finally {

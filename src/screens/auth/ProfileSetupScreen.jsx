@@ -1,11 +1,24 @@
 // src/screens/auth/ProfileSetupScreen.jsx
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, ScrollView, Animated,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Animated,
+  ActivityIndicator,
+  Alert,
+  Image,
+  ActionSheetIOS,
 } from 'react-native';
 import { colors, spacing, radius } from '../../theme';
 import { FakeStatusBar, MonoText } from '../../components/common';
+import { fetchInterests, updateProfile } from '../../services/api';
+import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
 const STEPS = [
@@ -15,14 +28,6 @@ const STEPS = [
     question: "What's your\nname?",
     hint: 'This is how your circles will know you.',
     placeholder: 'Your display name...',
-  },
-  {
-    id: 'handle',
-    emoji: '✨',
-    question: 'Pick your\nhandle.',
-    hint: 'Your unique username — choose wisely.',
-    placeholder: '@username',
-    prefix: '@',
   },
   {
     id: 'dob',
@@ -42,7 +47,7 @@ const STEPS = [
     id: 'photo',
     emoji: '📸',
     question: 'Add your\nbest photo.',
-    hint: 'Show your circles who you are.',
+    hint: 'A profile photo is required to join. Show your circles who you are.',
     isPhoto: true,
   },
   {
@@ -56,115 +61,142 @@ const STEPS = [
   {
     id: 'interests',
     emoji: '🎯',
-    question: "What are\nyou into?",
-    hint: 'Pick at least 5 things that match you.',
+    question: 'What are\nyou into?',
+    hint: 'Pick things that match you. You can always add more later.',
     isInterests: true,
   },
 ];
 
 // ─── Gender options ───────────────────────────────────────────────────────────
 const GENDERS = [
-  { id: 'man',       label: 'Man',        emoji: '👨' },
-  { id: 'woman',     label: 'Woman',      emoji: '👩' },
+  { id: 'man', label: 'Man', emoji: '👨' },
+  { id: 'woman', label: 'Woman', emoji: '👩' },
   { id: 'nonbinary', label: 'Non-binary', emoji: '🧑' },
-  { id: 'other',     label: 'Other',      emoji: '✨' },
+  { id: 'other', label: 'Other', emoji: '✨' },
 ];
 
-// ─── Interest categories + subcategories ──────────────────────────────────────
-const INTEREST_CATEGORIES = [
-  {
-    id: 'outdoors',
-    label: '🌿 Outdoors',
-    tags: ['Hiking', 'Camping', 'Surfing', 'Skiing', 'Rock Climbing', 'Kayaking', 'Cycling'],
-  },
-  {
-    id: 'creative',
-    label: '🎨 Creative',
-    tags: ['Photography', 'Drawing', 'Writing', 'DIY', 'Design', 'Music Production', 'Pottery'],
-  },
-  {
-    id: 'sports',
-    label: '⚽ Sports',
-    tags: ['Football', 'Basketball', 'Tennis', 'Cricket', 'Swimming', 'Gym', 'Running'],
-  },
-  {
-    id: 'entertainment',
-    label: '🎬 Entertainment',
-    tags: ['Movies', 'TV Shows', 'Anime', 'Gaming', 'Stand-up', 'Podcasts', 'Theatre'],
-  },
-  {
-    id: 'food',
-    label: '🍜 Food & Drink',
-    tags: ['Cooking', 'Baking', 'Coffee', 'Wine', 'Street Food', 'Fine Dining', 'Veganism'],
-  },
-  {
-    id: 'music',
-    label: '🎵 Music',
-    tags: ['Concerts', 'Hip-Hop', 'EDM', 'Rock', 'Classical', 'Jazz', 'Pop'],
-  },
-  {
-    id: 'travel',
-    label: '✈️ Travel',
-    tags: ['Backpacking', 'Road Trips', 'Solo Travel', 'Beach', 'City Breaks', 'Luxury Travel'],
-  },
-  {
-    id: 'learning',
-    label: '📚 Learning',
-    tags: ['Reading', 'Tech', 'Science', 'History', 'Languages', 'Philosophy', 'Finance'],
-  },
-  {
-    id: 'wellness',
-    label: '🧘 Wellness',
-    tags: ['Yoga', 'Meditation', 'Nutrition', 'Mental Health', 'Journaling', 'Sleep'],
-  },
-];
+const GENDER_API_VALUE = {
+  man: 'Man',
+  woman: 'Woman',
+  nonbinary: 'Non-binary',
+  other: 'Other',
+};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function ProfileSetupScreen({ navigation }) {
-  const [step, setStep]     = useState(0);
+  const [step, setStep] = useState(0);
   const [values, setValues] = useState({
-    name: '', handle: '', bio: '', gender: '',
+    name: '',
+    bio: '',
+    gender: '',
     dob: { day: '', month: '', year: '' },
     interests: [],
   });
+  const [interestCategories, setInterestCategories] = useState([]);
+  const [interestsLoading, setInterestsLoading] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const fadeAnim  = useRef(new Animated.Value(1)).current;
-  const monthRef  = useRef(null);
-  const yearRef   = useRef(null);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const monthRef = useRef(null);
+  const yearRef = useRef(null);
+
+  useEffect(() => {
+    console.log('ProfileSetupScreen mounted, fetching interests...');
+    let cancelled = false;
+    setInterestsLoading(true);
+    fetchInterests()
+      .then(cats => {
+        if (!cancelled) setInterestCategories(cats);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setInterestsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const current = STEPS[step];
-  const isLast  = step === STEPS.length - 1;
+  const isLast = step === STEPS.length - 1;
 
   // ── Validation ──
   const canContinue = () => {
-    if (current.id === 'name')    return values.name.trim().length > 0;
-    if (current.id === 'handle')  return values.handle.trim().length > 0;
+    if (current.id === 'name') return values.name.trim().length > 0;
     if (current.id === 'dob') {
       const { day, month, year } = values.dob;
       return day.length > 0 && month.length > 0 && year.length === 4;
     }
-    if (current.id === 'gender')    return values.gender.length > 0;
-    if (current.id === 'interests') return values.interests.length >= 5;
+    if (current.id === 'gender') return values.gender.length > 0;
+    if (current.id === 'photo') return !!photoUrl;
     return true;
+  };
+
+  const canSkip = () => current.id === 'bio' || current.id === 'interests';
+
+  const goSkip = () => {
+    if (isLast) {
+      submitProfile();
+      return;
+    }
+    animateStep();
+    setStep(s => s + 1);
   };
 
   // ── Navigation ──
   const animateStep = () => {
     Animated.sequence([
-      Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }),
-      Animated.timing(fadeAnim, { toValue: 1, duration: 180, useNativeDriver: true }),
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 120,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: true,
+      }),
     ]).start();
   };
 
   const goNext = () => {
     if (!canContinue()) return;
-    if (isLast) { navigation?.navigate?.('Main'); return; }
+    if (isLast) {
+      submitProfile();
+      return;
+    }
     animateStep();
     setStep(s => s + 1);
   };
 
+  const submitProfile = async () => {
+    setSubmitting(true);
+    try {
+      const { day, month, year } = values.dob;
+      const payload = {
+        displayName: values.name,
+        dateOfBirth: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`,
+        gender: GENDER_API_VALUE[values.gender] ?? values.gender,
+        ...(values.bio.trim() && { bio: values.bio.trim() }),
+        ...(values.photo && { profilePhoto: values.photo }),
+        ...(values.interests.length > 0 && { interests: values.interests }),
+      };
+      await updateProfile(payload);
+      navigation?.reset?.({ index: 0, routes: [{ name: 'Main' }] });
+    } catch (err) {
+      Alert.alert('Error', err.message ?? 'Could not save profile. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const goBack = () => {
-    if (step === 0) { navigation?.goBack?.(); return; }
+    if (step === 0) {
+      navigation?.goBack?.();
+      return;
+    }
     animateStep();
     setStep(s => s - 1);
   };
@@ -185,14 +217,44 @@ export default function ProfileSetupScreen({ navigation }) {
     setValues(v => ({ ...v, dob: { ...v.dob, year: clean } }));
   };
 
+  // ── Photo helpers ──
+  const handlePhotoPress = () => {
+    if (photoUploading) return;
+    const options = ['Take Photo', 'Choose from Gallery', 'Cancel'];
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options, cancelButtonIndex: 2 },
+        index => { if (index !== 2) uploadPhoto(index === 0); },
+      );
+    } else {
+      Alert.alert('Add Photo', 'Choose an option', [
+        { text: 'Take Photo', onPress: () => uploadPhoto(true) },
+        { text: 'Choose from Gallery', onPress: () => uploadPhoto(false) },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+    }
+  };
+
+  const uploadPhoto = async (fromCamera) => {
+    setPhotoUploading(true);
+    const result = await pickAndUpload('avatar', fromCamera);
+    setPhotoUploading(false);
+    if (result.success) {
+      setPhotoUrl(result.url);
+      setValues(v => ({ ...v, photo: result.url }));
+    } else if (!result.cancelled) {
+      Alert.alert('Upload failed', result.error ?? 'Please try again.');
+    }
+  };
+
   // ── Interest helpers ──
   const toggleInterest = tag =>
-    setValues(v => ({
-      ...v,
-      interests: v.interests.includes(tag)
-        ? v.interests.filter(x => x !== tag)
-        : [...v.interests, tag],
-    }));
+    setValues(v => {
+      if (v.interests.includes(tag.id))
+        return { ...v, interests: v.interests.filter(x => x !== tag.id) };
+      if (v.interests.length >= 5) return v;
+      return { ...v, interests: [...v.interests, tag.id] };
+    });
 
   return (
     <KeyboardAvoidingView
@@ -208,9 +270,9 @@ export default function ProfileSetupScreen({ navigation }) {
             key={s.id}
             style={[
               styles.progSeg,
-              i < step   && styles.progDone,
+              i < step && styles.progDone,
               i === step && styles.progActive,
-              i > step   && styles.progIdle,
+              i > step && styles.progIdle,
             ]}
           />
         ))}
@@ -218,10 +280,16 @@ export default function ProfileSetupScreen({ navigation }) {
 
       {/* ── Top nav ── */}
       <View style={styles.topNav}>
-        <TouchableOpacity onPress={goBack} style={styles.backBtn} activeOpacity={0.7}>
+        <TouchableOpacity
+          onPress={goBack}
+          style={styles.backBtn}
+          activeOpacity={0.7}
+        >
           <Text style={styles.backIcon}>←</Text>
         </TouchableOpacity>
-        <MonoText style={styles.stepCount}>{step + 1} / {STEPS.length}</MonoText>
+        <MonoText style={styles.stepCount}>
+          {step + 1} / {STEPS.length}
+        </MonoText>
       </View>
 
       {/* ── Step content ── */}
@@ -237,35 +305,40 @@ export default function ProfileSetupScreen({ navigation }) {
           <Text style={styles.hint}>{current.hint}</Text>
 
           {/* ── Plain text input ── */}
-          {!current.isDob && !current.isGender && !current.isPhoto &&
-           !current.isInterests && (
-            <View style={[styles.inputWrap, current.multiline && styles.inputWrapTall]}>
-              {current.prefix && (
-                <Text style={styles.inputPrefix}>{current.prefix}</Text>
-              )}
-              <TextInput
-                style={[styles.input, current.multiline && styles.inputMulti]}
-                placeholder={
-                  current.prefix
-                    ? current.placeholder?.replace('@', '')
-                    : current.placeholder
-                }
-                placeholderTextColor={colors.muted}
-                value={
-                  current.id === 'handle' ? values.handle
-                  : current.id === 'bio'  ? values.bio
-                  : values.name
-                }
-                onChangeText={text => setValues(v => ({ ...v, [current.id]: text }))}
-                autoFocus
-                multiline={!!current.multiline}
-                numberOfLines={current.multiline ? 4 : 1}
-                returnKeyType={current.multiline ? 'default' : 'done'}
-                onSubmitEditing={current.multiline ? undefined : goNext}
-                selectionColor={colors.rose}
-              />
-            </View>
-          )}
+          {!current.isDob &&
+            !current.isGender &&
+            !current.isPhoto &&
+            !current.isInterests && (
+              <View
+                style={[
+                  styles.inputWrap,
+                  current.multiline && styles.inputWrapTall,
+                ]}
+              >
+                {current.prefix && (
+                  <Text style={styles.inputPrefix}>{current.prefix}</Text>
+                )}
+                <TextInput
+                  style={[styles.input, current.multiline && styles.inputMulti]}
+                  placeholder={
+                    current.prefix
+                      ? current.placeholder?.replace('@', '')
+                      : current.placeholder
+                  }
+                  placeholderTextColor={colors.muted}
+                  value={current.id === 'bio' ? values.bio : values.name}
+                  onChangeText={text =>
+                    setValues(v => ({ ...v, [current.id]: text }))
+                  }
+                  autoFocus
+                  multiline={!!current.multiline}
+                  numberOfLines={current.multiline ? 4 : 1}
+                  returnKeyType={current.multiline ? 'default' : 'done'}
+                  onSubmitEditing={current.multiline ? undefined : goNext}
+                  selectionColor={colors.rose}
+                />
+              </View>
+            )}
 
           {/* ── Date of Birth ── */}
           {current.isDob && (
@@ -339,7 +412,9 @@ export default function ProfileSetupScreen({ navigation }) {
                     activeOpacity={0.75}
                   >
                     <Text style={styles.genderEmoji}>{g.emoji}</Text>
-                    <Text style={[styles.genderLabel, sel && styles.genderLabelSel]}>
+                    <Text
+                      style={[styles.genderLabel, sel && styles.genderLabelSel]}
+                    >
                       {g.label}
                     </Text>
                     {sel && <View style={styles.genderDot} />}
@@ -351,56 +426,109 @@ export default function ProfileSetupScreen({ navigation }) {
 
           {/* ── Photo ── */}
           {current.isPhoto && (
-            <TouchableOpacity style={styles.photoCard} activeOpacity={0.8}>
-              <Text style={styles.photoPlus}>＋</Text>
-              <MonoText style={styles.photoLabel}>TAP TO UPLOAD</MonoText>
+            <TouchableOpacity
+              style={styles.photoCard}
+              activeOpacity={0.8}
+              onPress={handlePhotoPress}
+            >
+              {photoUploading ? (
+                <ActivityIndicator color={colors.rose} size="large" />
+              ) : photoUrl ? (
+                <>
+                  <Image
+                    source={{ uri: getOptimisedUrl(photoUrl, 600, 600) }}
+                    style={styles.photoImage}
+                  />
+                  <View style={styles.photoOverlay}>
+                    <MonoText style={styles.photoChangeLabel}>TAP TO CHANGE</MonoText>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.photoPlus}>＋</Text>
+                  <MonoText style={styles.photoLabel}>TAP TO UPLOAD</MonoText>
+                </>
+              )}
             </TouchableOpacity>
           )}
 
           {/* ── Interests with categories ── */}
           {current.isInterests && (
             <>
-              {INTEREST_CATEGORIES.map(cat => (
-                <View key={cat.id} style={styles.catSection}>
-                  <Text style={styles.catTitle}>{cat.label}</Text>
-                  <View style={styles.tagRow}>
-                    {cat.tags.map(tag => {
-                      const sel = values.interests.includes(tag);
-                      return (
-                        <TouchableOpacity
-                          key={tag}
-                          onPress={() => toggleInterest(tag)}
-                          style={[styles.tag, sel && styles.tagSel]}
-                          activeOpacity={0.75}
-                        >
-                          <Text style={[styles.tagText, sel && styles.tagTextSel]}>
-                            {tag}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+              {interestsLoading ? (
+                <ActivityIndicator
+                  color={colors.rose}
+                  style={{ marginTop: 32 }}
+                />
+              ) : (
+                interestCategories.map(cat => (
+                  <View key={cat.id} style={styles.catSection}>
+                    <Text style={styles.catTitle}>{cat.label}</Text>
+                    <View style={styles.tagRow}>
+                      {cat.tags.map(tag => {
+                        const sel = values.interests.includes(tag.id);
+                        return (
+                          <TouchableOpacity
+                            key={tag.id}
+                            onPress={() => toggleInterest(tag)}
+                            style={[styles.tag, sel && styles.tagSel]}
+                            activeOpacity={0.75}
+                          >
+                            <Text
+                              style={[styles.tagText, sel && styles.tagTextSel]}
+                            >
+                              {tag.name}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
-                </View>
-              ))}
-              <MonoText style={styles.interestCount}>
-                {values.interests.length} selected · 5 min
-              </MonoText>
+                ))
+              )}
+              {!interestsLoading && (
+                <MonoText style={styles.interestCount}>
+                  {values.interests.length} / 5 selected
+                </MonoText>
+              )}
             </>
           )}
         </ScrollView>
       </Animated.View>
 
-      {/* ── Continue button ── */}
+      {/* ── Continue / Skip buttons ── */}
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.continueBtn, !canContinue() && styles.continueBtnDisabled]}
+          style={[
+            styles.continueBtn,
+            (!canContinue() || submitting) && styles.continueBtnDisabled,
+          ]}
           onPress={goNext}
           activeOpacity={0.85}
+          disabled={submitting}
         >
-          <Text style={[styles.continueBtnText, !canContinue() && styles.continueBtnTextDisabled]}>
-            {isLast ? 'FINISH  ✓' : 'CONTINUE  →'}
-          </Text>
+          {submitting ? (
+            <ActivityIndicator color={colors.black} />
+          ) : (
+            <Text
+              style={[
+                styles.continueBtnText,
+                !canContinue() && styles.continueBtnTextDisabled,
+              ]}
+            >
+              {isLast ? 'FINISH  ✓' : 'CONTINUE  →'}
+            </Text>
+          )}
         </TouchableOpacity>
+        {canSkip() && (
+          <TouchableOpacity
+            onPress={goSkip}
+            activeOpacity={0.7}
+            style={styles.skipBtn}
+          >
+            <Text style={styles.skipBtnText}>Skip for now</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -421,8 +549,8 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 4,
   },
-  progSeg:    { flex: 1, height: 3, borderRadius: 2 },
-  progDone:   { backgroundColor: colors.rose },
+  progSeg: { flex: 1, height: 3, borderRadius: 2 },
+  progDone: { backgroundColor: colors.rose },
   progActive: {
     backgroundColor: colors.rose2,
     shadowColor: colors.rose,
@@ -452,18 +580,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backIcon:  { color: colors.rose, fontSize: 18, fontWeight: '600' },
+  backIcon: { color: colors.rose, fontSize: 18, fontWeight: '600' },
   stepCount: { fontSize: 11, color: colors.muted, letterSpacing: 1.5 },
 
   // Body
-  body:   { flex: 1 },
+  body: { flex: 1 },
   scroll: {
     paddingHorizontal: spacing.xxl,
     paddingTop: spacing.xl,
     paddingBottom: 20,
   },
 
-  emoji:    { fontSize: 48, marginBottom: spacing.lg },
+  emoji: { fontSize: 48, marginBottom: spacing.lg },
   question: {
     fontSize: 40,
     fontWeight: '700',
@@ -498,7 +626,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
-  inputPrefix: { fontSize: 20, color: colors.rose, fontWeight: '700', marginRight: 4 },
+  inputPrefix: {
+    fontSize: 20,
+    color: colors.rose,
+    fontWeight: '700',
+    marginRight: 4,
+  },
   input: {
     flex: 1,
     fontSize: 20,
@@ -608,9 +741,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+    overflow: 'hidden',
   },
-  photoPlus:  { fontSize: 52, color: colors.rose, fontWeight: '300' },
+  photoPlus: { fontSize: 52, color: colors.rose, fontWeight: '300' },
   photoLabel: { fontSize: 11, color: colors.muted, letterSpacing: 2 },
+  photoImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: radius.xl,
+  },
+  photoOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingVertical: 10,
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+  },
+  photoChangeLabel: { fontSize: 11, color: colors.white, letterSpacing: 2 },
 
   // Interests with categories
   catSection: { marginBottom: 24 },
@@ -643,7 +794,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-  tagText:    { fontSize: 13, color: colors.muted },
+  tagText: { fontSize: 13, color: colors.muted },
   tagTextSel: { color: colors.rose2, fontWeight: '600' },
   interestCount: {
     marginTop: 8,
@@ -683,5 +834,15 @@ const styles = StyleSheet.create({
   },
   continueBtnTextDisabled: {
     color: colors.muted,
+  },
+
+  skipBtn: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  skipBtnText: {
+    fontSize: 13,
+    color: colors.muted,
+    letterSpacing: 0.5,
   },
 });
