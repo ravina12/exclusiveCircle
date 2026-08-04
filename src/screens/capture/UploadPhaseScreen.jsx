@@ -1,13 +1,13 @@
 // src/screens/capture/UploadPhaseScreen.jsx
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { colors, radius, avatarGradients } from '../../theme';
-import { MonoText, GradientButton } from '../../components/common';
+import { colors, typography } from '../../theme';
+import { BackButton, GradientButton, AvatarBox, CameraIcon, CheckIcon, LockIcon } from '../../components/common';
 
 const OTHERS_SUBMITTED = [
-  { id: '2', letter: 'R', bg: avatarGradients.g2[0] },
-  { id: '3', letter: 'S', bg: avatarGradients.g3[0] },
-  { id: '4', letter: 'M', bg: avatarGradients.g4[0] },
+  { id: '2', g: 1 },
+  { id: '3', g: 2 },
+  { id: '4', g: 3 },
 ];
 
 export default function UploadPhaseScreen({ navigation }) {
@@ -23,15 +23,13 @@ export default function UploadPhaseScreen({ navigation }) {
     <View style={s.root}>
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={s.backBtn}>
-          <Text style={s.backText}>←</Text>
-        </TouchableOpacity>
+        <BackButton dark onPress={() => navigation?.goBack()} />
         <View style={{ flex: 1 }}>
-          <MonoText style={s.headerLabel}>📷 UPLOAD PHASE</MonoText>
-          <MonoText style={s.headerTimer}>23:14:06 remaining</MonoText>
+          <Text style={s.headerLabel}>Upload phase</Text>
+          <Text style={s.headerTimer}>23:14:06 remaining</Text>
         </View>
         <View style={s.timerPill}>
-          <MonoText style={s.timerPillText}>24H</MonoText>
+          <Text style={s.timerPillText}>24H</Text>
         </View>
       </View>
 
@@ -39,75 +37,72 @@ export default function UploadPhaseScreen({ navigation }) {
 
         {/* Prompt banner */}
         <View style={s.promptBanner}>
-          <MonoText style={s.promptBannerLabel}>⚔ CHALLENGE</MonoText>
+          <Text style={s.promptBannerLabel}>CHALLENGE</Text>
           <Text style={s.promptBannerText}>"Best sunset you saw today"</Text>
         </View>
 
         {/* Upload area */}
         <View style={s.section}>
-          <MonoText style={s.sectionLabel}>YOUR CAPTURE</MonoText>
+          <Text style={s.sectionLabel}>YOUR CAPTURE</Text>
 
           {!photoReady ? (
             <TouchableOpacity style={s.uploadBox} onPress={() => setPhotoReady(true)} activeOpacity={0.75}>
-              <Text style={s.uploadIcon}>📷</Text>
+              <CameraIcon size={32} color="rgba(245,242,234,0.4)" />
               <Text style={s.uploadTitle}>Tap to choose a photo</Text>
-              <MonoText style={s.uploadSub}>or take a new one</MonoText>
+              <Text style={s.uploadSub}>or take a new one</Text>
               <View style={s.uploadBtnPill}>
-                <MonoText style={s.uploadBtnText}>SELECT PHOTO</MonoText>
+                <Text style={s.uploadBtnText}>Select photo</Text>
               </View>
             </TouchableOpacity>
           ) : (
             <View style={s.previewBox}>
-              <View style={s.photoPlaceholder}>
-                <Text style={s.photoEmoji}>🌅</Text>
-                <MonoText style={s.photoLabel}>Photo Selected</MonoText>
-              </View>
+              <AvatarBox gradientIndex={0} size={220} style={s.photoPlaceholder} />
               <TouchableOpacity onPress={() => setPhotoReady(false)} style={s.changePhotoRow}>
-                <MonoText style={s.changePhotoText}>CHANGE PHOTO</MonoText>
+                <Text style={s.changePhotoText}>Change photo</Text>
               </TouchableOpacity>
             </View>
           )}
         </View>
 
-        {/* Others (blurred) */}
+        {/* Others (locked until voting) */}
         <View style={s.section}>
-          <MonoText style={s.sectionLabel}>OTHER SUBMISSIONS  {OTHERS_SUBMITTED.length} of 7</MonoText>
+          <Text style={s.sectionLabel}>OTHER SUBMISSIONS · {OTHERS_SUBMITTED.length} of 7</Text>
           <View style={s.othersRow}>
             {OTHERS_SUBMITTED.map(m => (
               <View key={m.id} style={s.blurCard}>
-                <View style={[s.blurOverlay, { backgroundColor: m.bg }]}>
-                  <Text style={s.lockIcon}>🔒</Text>
+                <AvatarBox gradientIndex={m.g} size={72} borderRadius={14} style={StyleSheet.absoluteFill} />
+                <View style={s.blurOverlay}>
+                  <LockIcon size={16} color="rgba(245,242,234,0.6)" />
                 </View>
-                <MonoText style={s.blurLetter}>{m.letter}</MonoText>
               </View>
             ))}
             <View style={[s.blurCard, s.blurCardMore]}>
-              <MonoText style={s.moreCount}>+4</MonoText>
-              <MonoText style={s.moreLabel}>more</MonoText>
+              <Text style={s.moreCount}>+4</Text>
+              <Text style={s.moreLabel}>more</Text>
             </View>
           </View>
           <View style={s.hiddenNote}>
-            <Text style={s.hiddenNoteIcon}>🔒</Text>
-            <MonoText style={s.hiddenNoteText}>Revealed when voting begins</MonoText>
+            <LockIcon size={12} />
+            <Text style={s.hiddenNoteText}>Revealed when voting begins</Text>
           </View>
         </View>
 
         {/* Submit */}
         {submitted ? (
           <View style={s.successCard}>
-            <Text style={s.successCheck}>✓</Text>
-            <MonoText style={s.successText}>CAPTURE SUBMITTED!</MonoText>
-            <MonoText style={s.successSub}>Returning to war hub...</MonoText>
+            <CheckIcon size={22} color={colors.gold} />
+            <Text style={s.successText}>Capture submitted!</Text>
+            <Text style={s.successSub}>Returning to war hub…</Text>
           </View>
         ) : (
           <>
             <GradientButton
-              title="✓  SUBMIT CAPTURE"
+              title="Submit capture"
               onPress={handleSubmit}
-              style={!photoReady && s.btnDisabled}
+              disabled={!photoReady}
             />
             {!photoReady && (
-              <MonoText style={s.submitHint}>Select a photo first</MonoText>
+              <Text style={s.submitHint}>Select a photo first</Text>
             )}
           </>
         )}
@@ -118,105 +113,89 @@ export default function UploadPhaseScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  root:   { flex: 1, backgroundColor: colors.bg },
+  root:   { flex: 1, backgroundColor: colors.dark },
 
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 16, paddingTop: 58, paddingBottom: 14,
+    borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.08)',
   },
-  backBtn: {
-    width: 34, height: 34, backgroundColor: colors.bg3,
-    borderRadius: 10, borderWidth: 1, borderColor: colors.border2,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  backText:      { color: colors.rose, fontSize: 16 },
-  headerLabel:   { fontSize: 11, color: colors.rose, letterSpacing: 2 },
-  headerTimer:   { fontSize: 9, color: colors.muted, marginTop: 1 },
+  headerLabel:   { fontFamily: typography.body, fontSize: 11, color: colors.gold, letterSpacing: 2, fontWeight: '600' },
+  headerTimer:   { fontFamily: typography.body, fontSize: 9, color: 'rgba(245,242,234,0.5)', marginTop: 1 },
   timerPill: {
-    backgroundColor: colors.roseDim, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: colors.rose,
+    backgroundColor: 'rgba(199,162,76,0.15)', borderRadius: 999,
+    borderWidth: 1, borderColor: colors.gold,
     paddingHorizontal: 8, paddingVertical: 3,
   },
-  timerPillText: { fontSize: 9, color: colors.rose },
+  timerPillText: { fontFamily: typography.body, fontSize: 9, color: colors.gold, fontWeight: '600' },
 
   scroll: { paddingHorizontal: 16, paddingVertical: 20, gap: 20 },
 
   promptBanner: {
-    backgroundColor: colors.bg2, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.border2,
-    borderLeftWidth: 3, borderLeftColor: colors.rose,
+    backgroundColor: colors.darkSheet, borderRadius: 13,
+    borderWidth: 1, borderColor: 'rgba(245,242,234,0.08)',
+    borderLeftWidth: 3, borderLeftColor: colors.gold,
     padding: 12, gap: 3,
   },
-  promptBannerLabel: { fontSize: 8, color: colors.rose, letterSpacing: 2 },
-  promptBannerText:  { fontSize: 13, color: colors.white, fontStyle: 'italic' },
+  promptBannerLabel: { fontFamily: typography.body, fontSize: 8, color: colors.gold, letterSpacing: 2, fontWeight: '600' },
+  promptBannerText:  { fontFamily: typography.display, fontSize: 15, color: colors.cream, fontStyle: 'italic' },
 
   section:      { gap: 10 },
-  sectionLabel: { fontSize: 9, color: colors.muted, letterSpacing: 2 },
+  sectionLabel: { fontFamily: typography.body, fontSize: 9, color: 'rgba(245,242,234,0.45)', letterSpacing: 2, fontWeight: '600' },
 
   uploadBox: {
-    borderWidth: 1.5, borderColor: colors.border2, borderStyle: 'dashed',
-    borderRadius: radius.lg, padding: 36,
+    borderWidth: 1.5, borderColor: 'rgba(245,242,234,0.15)', borderStyle: 'dashed',
+    borderRadius: 16, padding: 36,
     alignItems: 'center', gap: 8,
-    backgroundColor: colors.bg2,
+    backgroundColor: colors.darkSheet,
   },
-  uploadIcon:    { fontSize: 44, marginBottom: 6 },
-  uploadTitle:   { fontSize: 15, color: colors.white, fontWeight: '600' },
-  uploadSub:     { fontSize: 10, color: colors.muted },
+  uploadTitle:   { fontFamily: typography.body, fontSize: 15, color: colors.cream, fontWeight: '600', marginTop: 6 },
+  uploadSub:     { fontFamily: typography.body, fontSize: 10, color: 'rgba(245,242,234,0.5)' },
   uploadBtnPill: {
-    marginTop: 8, borderWidth: 1, borderColor: colors.rose,
-    borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 7,
+    marginTop: 8, borderWidth: 1, borderColor: colors.gold,
+    borderRadius: 999, paddingHorizontal: 18, paddingVertical: 7,
   },
-  uploadBtnText: { fontSize: 10, color: colors.rose, letterSpacing: 1.5 },
+  uploadBtnText: { fontFamily: typography.body, fontSize: 10, color: colors.gold, letterSpacing: 1.5, fontWeight: '600' },
 
   previewBox: {
-    borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.rose,
-    overflow: 'hidden', backgroundColor: colors.bg2,
+    borderRadius: 16, borderWidth: 1.5, borderColor: colors.gold,
+    overflow: 'hidden', backgroundColor: colors.darkSheet,
   },
-  photoPlaceholder: {
-    height: 220, alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#1a0a1a',
-  },
-  photoEmoji:    { fontSize: 64 },
-  photoLabel:    { fontSize: 11, color: colors.rose, letterSpacing: 1 },
+  photoPlaceholder: { width: '100%', height: 220, borderRadius: 0 },
   changePhotoRow:{
     padding: 12, alignItems: 'center',
-    borderTopWidth: 1, borderTopColor: colors.border2,
+    borderTopWidth: 1, borderTopColor: 'rgba(245,242,234,0.1)',
   },
-  changePhotoText:{ fontSize: 9, color: colors.muted, letterSpacing: 1.5 },
+  changePhotoText:{ fontFamily: typography.body, fontSize: 9, color: 'rgba(245,242,234,0.5)', letterSpacing: 1.5, fontWeight: '600' },
 
   othersRow:     { flexDirection: 'row', gap: 10 },
   blurCard: {
     width: 72, height: 72, borderRadius: 14,
     overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border2, backgroundColor: colors.bg3,
+    borderWidth: 1, borderColor: 'rgba(245,242,234,0.1)', backgroundColor: colors.darkSheet,
   },
   blurOverlay: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    alignItems: 'center', justifyContent: 'center', opacity: 0.55,
+    backgroundColor: 'rgba(20,18,14,0.45)',
+    alignItems: 'center', justifyContent: 'center',
   },
-  lockIcon:      { fontSize: 22 },
-  blurLetter:    { fontSize: 9, color: colors.muted, zIndex: 1 },
-  blurCardMore:  { backgroundColor: colors.bg3 },
-  moreCount:     { fontSize: 18, color: colors.muted, fontWeight: '700' },
-  moreLabel:     { fontSize: 8, color: colors.muted2 },
+  blurCardMore:  { backgroundColor: colors.darkSheet },
+  moreCount:     { fontFamily: typography.body, fontSize: 18, color: 'rgba(245,242,234,0.5)', fontWeight: '700' },
+  moreLabel:     { fontFamily: typography.body, fontSize: 8, color: 'rgba(245,242,234,0.35)' },
   hiddenNote: {
     flexDirection: 'row', gap: 6, alignItems: 'center',
-    backgroundColor: colors.bg3, borderRadius: radius.sm,
-    borderWidth: 1, borderColor: colors.border, padding: 10,
+    backgroundColor: colors.darkSheet, borderRadius: 10,
+    borderWidth: 1, borderColor: 'rgba(245,242,234,0.08)', padding: 10,
   },
-  hiddenNoteIcon: { fontSize: 12 },
-  hiddenNoteText: { fontSize: 10, color: colors.muted, flex: 1 },
+  hiddenNoteText: { fontFamily: typography.body, fontSize: 10, color: 'rgba(245,242,234,0.5)', flex: 1 },
 
   successCard: {
-    backgroundColor: colors.bg2, borderRadius: radius.lg,
-    borderWidth: 1.5, borderColor: colors.rose,
+    backgroundColor: colors.darkSheet, borderRadius: 16,
+    borderWidth: 1.5, borderColor: colors.gold,
     padding: 24, alignItems: 'center', gap: 6,
   },
-  successCheck: { fontSize: 28, color: colors.rose },
-  successText:  { fontSize: 14, color: colors.rose, letterSpacing: 2 },
-  successSub:   { fontSize: 10, color: colors.muted },
+  successText:  { fontFamily: typography.body, fontSize: 14, color: colors.gold, letterSpacing: 1, fontWeight: '600' },
+  successSub:   { fontFamily: typography.body, fontSize: 10, color: 'rgba(245,242,234,0.5)' },
 
-  btnDisabled: { opacity: 0.35 },
-  submitHint:  { textAlign: 'center', fontSize: 9, color: colors.muted },
+  submitHint:  { fontFamily: typography.body, textAlign: 'center', fontSize: 9, color: 'rgba(245,242,234,0.45)' },
 });

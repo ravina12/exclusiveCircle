@@ -15,8 +15,8 @@ import {
   Image,
   ActionSheetIOS,
 } from 'react-native';
-import { colors, spacing, radius } from '../../theme';
-import { FakeStatusBar, MonoText } from '../../components/common';
+import { colors, spacing, typography } from '../../theme';
+import { StepDots, BackButton, CheckIcon, PlusIcon, LockIcon } from '../../components/common';
 import { fetchInterests, updateProfile } from '../../services/api';
 import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
 
@@ -24,55 +24,55 @@ import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService
 const STEPS = [
   {
     id: 'name',
-    emoji: '👋',
-    question: "What's your\nname?",
+    eyebrow: 'Your name',
+    question: 'What do friends\ncall you?',
     hint: 'This is how your circles will know you.',
-    placeholder: 'Your display name...',
+    placeholder: 'e.g. Aarav',
   },
   {
     id: 'dob',
-    emoji: '🎂',
-    question: "When's your\nbirthday?",
-    hint: 'You must be 18 or older to join.',
+    eyebrow: 'Your birthdate',
+    question: 'When were\nyou born?',
+    hint: "We ask once. It never shows anywhere — used only to keep circles age-appropriate.",
     isDob: true,
   },
   {
     id: 'gender',
-    emoji: '🪞',
+    eyebrow: 'Your identity',
     question: 'How do you\nidentify?',
-    hint: 'This helps us personalise your experience.',
+    hint: 'Optional — it shows on your profile only if you turn it on in Settings.',
     isGender: true,
   },
   {
     id: 'photo',
-    emoji: '📸',
-    question: 'Add your\nbest photo.',
-    hint: 'A profile photo is required to join. Show your circles who you are.',
+    eyebrow: 'Your face',
+    question: 'Add a face\nto the name.',
+    hint: 'Circles are eight real people — a real face helps.',
     isPhoto: true,
   },
   {
     id: 'bio',
-    emoji: '💬',
-    question: 'A little\nabout you.',
-    hint: 'Keep it short and interesting.',
-    placeholder: 'Tell your circles who you are...',
+    eyebrow: 'In your words',
+    question: 'A line about\nyou.',
+    hint: 'It sits under your name — keep it human.',
+    placeholder: 'Chasing light in Bandra. Film over filters.',
     multiline: true,
   },
   {
     id: 'interests',
-    emoji: '🎯',
-    question: 'What are\nyou into?',
-    hint: 'Pick things that match you. You can always add more later.',
+    eyebrow: 'Your interests',
+    question: 'What are you\ninto?',
+    hint: 'Pick up to 5.',
     isInterests: true,
   },
 ];
 
 // ─── Gender options ───────────────────────────────────────────────────────────
 const GENDERS = [
-  { id: 'man', label: 'Man', emoji: '👨' },
-  { id: 'woman', label: 'Woman', emoji: '👩' },
-  { id: 'nonbinary', label: 'Non-binary', emoji: '🧑' },
-  { id: 'other', label: 'Other', emoji: '✨' },
+  { id: 'man', label: 'Man' },
+  { id: 'woman', label: 'Woman' },
+  { id: 'nonbinary', label: 'Non-binary' },
+  { id: 'other', label: 'Other' },
 ];
 
 const GENDER_API_VALUE = {
@@ -261,36 +261,14 @@ export default function ProfileSetupScreen({ navigation }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <FakeStatusBar />
-
-      {/* ── Progress bar ── */}
-      <View style={styles.progressRow}>
-        {STEPS.map((s, i) => (
-          <View
-            key={s.id}
-            style={[
-              styles.progSeg,
-              i < step && styles.progDone,
-              i === step && styles.progActive,
-              i > step && styles.progIdle,
-            ]}
-          />
-        ))}
-      </View>
-
       {/* ── Top nav ── */}
       <View style={styles.topNav}>
-        <TouchableOpacity
-          onPress={goBack}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.backIcon}>←</Text>
-        </TouchableOpacity>
-        <MonoText style={styles.stepCount}>
-          {step + 1} / {STEPS.length}
-        </MonoText>
+        <BackButton onPress={goBack} />
+        <StepDots count={STEPS.length} activeIndex={step} style={styles.stepDots} />
+        <Text style={styles.stepCount}>{step + 1} / {STEPS.length}</Text>
       </View>
+
+      <Text style={styles.eyebrow}>{current.eyebrow}</Text>
 
       {/* ── Step content ── */}
       <Animated.View style={[styles.body, { opacity: fadeAnim }]}>
@@ -300,7 +278,6 @@ export default function ProfileSetupScreen({ navigation }) {
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.emoji}>{current.emoji}</Text>
           <Text style={styles.question}>{current.question}</Text>
           <Text style={styles.hint}>{current.hint}</Text>
 
@@ -309,35 +286,31 @@ export default function ProfileSetupScreen({ navigation }) {
             !current.isGender &&
             !current.isPhoto &&
             !current.isInterests && (
-              <View
-                style={[
-                  styles.inputWrap,
-                  current.multiline && styles.inputWrapTall,
-                ]}
-              >
-                {current.prefix && (
-                  <Text style={styles.inputPrefix}>{current.prefix}</Text>
-                )}
-                <TextInput
-                  style={[styles.input, current.multiline && styles.inputMulti]}
-                  placeholder={
-                    current.prefix
-                      ? current.placeholder?.replace('@', '')
-                      : current.placeholder
-                  }
-                  placeholderTextColor={colors.muted}
-                  value={current.id === 'bio' ? values.bio : values.name}
-                  onChangeText={text =>
-                    setValues(v => ({ ...v, [current.id]: text }))
-                  }
-                  autoFocus
-                  multiline={!!current.multiline}
-                  numberOfLines={current.multiline ? 4 : 1}
-                  returnKeyType={current.multiline ? 'default' : 'done'}
-                  onSubmitEditing={current.multiline ? undefined : goNext}
-                  selectionColor={colors.rose}
-                />
-              </View>
+              <>
+                <Text style={styles.fieldLabel}>{current.id.toUpperCase()}</Text>
+                <View
+                  style={[
+                    styles.inputWrap,
+                    current.multiline && styles.inputWrapTall,
+                  ]}
+                >
+                  <TextInput
+                    style={[styles.input, current.multiline && styles.inputMulti]}
+                    placeholder={current.placeholder}
+                    placeholderTextColor={colors.goldText}
+                    value={current.id === 'bio' ? values.bio : values.name}
+                    onChangeText={text =>
+                      setValues(v => ({ ...v, [current.id]: text }))
+                    }
+                    autoFocus
+                    multiline={!!current.multiline}
+                    numberOfLines={current.multiline ? 4 : 1}
+                    returnKeyType={current.multiline ? 'default' : 'done'}
+                    onSubmitEditing={current.multiline ? undefined : goNext}
+                    selectionColor={colors.gold}
+                  />
+                </View>
+              </>
             )}
 
           {/* ── Date of Birth ── */}
@@ -346,78 +319,76 @@ export default function ProfileSetupScreen({ navigation }) {
               <View style={styles.dobRow}>
                 {/* Day */}
                 <View style={styles.dobField}>
+                  <Text style={styles.dobLabel}>DAY</Text>
                   <TextInput
                     style={styles.dobInput}
                     placeholder="DD"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={colors.goldText}
                     keyboardType="number-pad"
                     maxLength={2}
                     value={values.dob.day}
                     onChangeText={handleDobDay}
                     autoFocus
-                    selectionColor={colors.rose}
+                    selectionColor={colors.gold}
                   />
-                  <MonoText style={styles.dobLabel}>DAY</MonoText>
                 </View>
-
-                <Text style={styles.dobSep}>/</Text>
 
                 {/* Month */}
                 <View style={styles.dobField}>
+                  <Text style={styles.dobLabel}>MONTH</Text>
                   <TextInput
                     ref={monthRef}
                     style={styles.dobInput}
                     placeholder="MM"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={colors.goldText}
                     keyboardType="number-pad"
                     maxLength={2}
                     value={values.dob.month}
                     onChangeText={handleDobMonth}
-                    selectionColor={colors.rose}
+                    selectionColor={colors.gold}
                   />
-                  <MonoText style={styles.dobLabel}>MONTH</MonoText>
                 </View>
-
-                <Text style={styles.dobSep}>/</Text>
 
                 {/* Year */}
                 <View style={[styles.dobField, styles.dobFieldWide]}>
+                  <Text style={styles.dobLabel}>YEAR</Text>
                   <TextInput
                     ref={yearRef}
                     style={styles.dobInput}
                     placeholder="YYYY"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={colors.goldText}
                     keyboardType="number-pad"
                     maxLength={4}
                     value={values.dob.year}
                     onChangeText={handleDobYear}
-                    selectionColor={colors.rose}
+                    selectionColor={colors.gold}
                   />
-                  <MonoText style={styles.dobLabel}>YEAR</MonoText>
                 </View>
+              </View>
+              <View style={styles.privacyRow}>
+                <LockIcon />
+                <Text style={styles.privacyText}>
+                  Your birthdate stays private — it's used only to keep circles age-appropriate.
+                </Text>
               </View>
             </>
           )}
 
           {/* ── Gender ── */}
           {current.isGender && (
-            <View style={styles.genderGrid}>
+            <View style={styles.genderRow}>
               {GENDERS.map(g => {
                 const sel = values.gender === g.id;
                 return (
                   <TouchableOpacity
                     key={g.id}
-                    style={[styles.genderCard, sel && styles.genderCardSel]}
+                    style={[styles.genderPill, sel && styles.genderPillSel]}
                     onPress={() => setValues(v => ({ ...v, gender: g.id }))}
                     activeOpacity={0.75}
                   >
-                    <Text style={styles.genderEmoji}>{g.emoji}</Text>
-                    <Text
-                      style={[styles.genderLabel, sel && styles.genderLabelSel]}
-                    >
+                    <Text style={[styles.genderPillText, sel && styles.genderPillTextSel]}>
                       {g.label}
                     </Text>
-                    {sel && <View style={styles.genderDot} />}
                   </TouchableOpacity>
                 );
               })}
@@ -426,38 +397,45 @@ export default function ProfileSetupScreen({ navigation }) {
 
           {/* ── Photo ── */}
           {current.isPhoto && (
-            <TouchableOpacity
-              style={styles.photoCard}
-              activeOpacity={0.8}
-              onPress={handlePhotoPress}
-            >
-              {photoUploading ? (
-                <ActivityIndicator color={colors.rose} size="large" />
-              ) : photoUrl ? (
-                <>
-                  <Image
-                    source={{ uri: getOptimisedUrl(photoUrl, 600, 600) }}
-                    style={styles.photoImage}
-                  />
-                  <View style={styles.photoOverlay}>
-                    <MonoText style={styles.photoChangeLabel}>TAP TO CHANGE</MonoText>
-                  </View>
-                </>
-              ) : (
-                <>
-                  <Text style={styles.photoPlus}>＋</Text>
-                  <MonoText style={styles.photoLabel}>TAP TO UPLOAD</MonoText>
-                </>
-              )}
-            </TouchableOpacity>
+            <View style={styles.photoWrap}>
+              <TouchableOpacity
+                style={[styles.photoCircle, photoUrl && styles.photoCircleFilled]}
+                activeOpacity={0.85}
+                onPress={handlePhotoPress}
+              >
+                {photoUploading ? (
+                  <ActivityIndicator color={colors.gold} />
+                ) : photoUrl ? (
+                  <>
+                    <Image
+                      source={{ uri: getOptimisedUrl(photoUrl, 300, 300) }}
+                      style={styles.photoImage}
+                    />
+                    <View style={styles.photoCheckBadge}>
+                      <CheckIcon size={18} />
+                    </View>
+                  </>
+                ) : (
+                  <PlusIcon size={30} color="rgba(32,33,30,0.4)" />
+                )}
+              </TouchableOpacity>
+              <Text style={styles.photoLabel}>
+                {photoUrl ? 'Tap to change' : 'Add photo'}
+              </Text>
+            </View>
           )}
 
           {/* ── Interests with categories ── */}
           {current.isInterests && (
             <>
+              <View style={styles.interestCountRow}>
+                <Text style={styles.interestCountText}>
+                  {values.interests.length} of 5 selected
+                </Text>
+              </View>
               {interestsLoading ? (
                 <ActivityIndicator
-                  color={colors.rose}
+                  color={colors.gold}
                   style={{ marginTop: 32 }}
                 />
               ) : (
@@ -486,11 +464,6 @@ export default function ProfileSetupScreen({ navigation }) {
                   </View>
                 ))
               )}
-              {!interestsLoading && (
-                <MonoText style={styles.interestCount}>
-                  {values.interests.length} / 5 selected
-                </MonoText>
-              )}
             </>
           )}
         </ScrollView>
@@ -508,15 +481,10 @@ export default function ProfileSetupScreen({ navigation }) {
           disabled={submitting}
         >
           {submitting ? (
-            <ActivityIndicator color={colors.black} />
+            <ActivityIndicator color={colors.dark} />
           ) : (
-            <Text
-              style={[
-                styles.continueBtnText,
-                !canContinue() && styles.continueBtnTextDisabled,
-              ]}
-            >
-              {isLast ? 'FINISH  ✓' : 'CONTINUE  →'}
+            <Text style={styles.continueBtnText}>
+              {isLast ? 'Finish' : 'Continue'}
             </Text>
           )}
         </TouchableOpacity>
@@ -541,236 +509,184 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
 
-  // Progress
-  progressRow: {
-    flexDirection: 'row',
-    gap: 4,
-    paddingHorizontal: spacing.xl,
-    paddingTop: 6,
-    paddingBottom: 4,
-  },
-  progSeg: { flex: 1, height: 3, borderRadius: 2 },
-  progDone: { backgroundColor: colors.rose },
-  progActive: {
-    backgroundColor: colors.rose2,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  progIdle: { backgroundColor: colors.muted2 },
-
   // Top nav
   topNav: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 14,
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: 56,
+    minHeight: 36,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    backgroundColor: colors.bg3,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border2,
-    alignItems: 'center',
-    justifyContent: 'center',
+  stepDots: { flex: 1 },
+  stepCount: { fontFamily: typography.body, fontSize: 12, fontWeight: '600', color: 'rgba(32,33,30,0.45)' },
+  eyebrow: {
+    fontFamily: typography.body,
+    marginTop: 22,
+    marginHorizontal: spacing.xl,
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 2.4,
+    textTransform: 'uppercase',
+    color: colors.gold,
   },
-  backIcon: { color: colors.rose, fontSize: 18, fontWeight: '600' },
-  stepCount: { fontSize: 11, color: colors.muted, letterSpacing: 1.5 },
 
   // Body
   body: { flex: 1 },
   scroll: {
-    paddingHorizontal: spacing.xxl,
-    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: 10,
     paddingBottom: 20,
   },
 
-  emoji: { fontSize: 48, marginBottom: spacing.lg },
   question: {
-    fontSize: 40,
-    fontWeight: '700',
-    color: colors.white,
-    lineHeight: 46,
-    marginBottom: 10,
+    fontFamily: typography.display,
+    fontSize: 28,
+    fontWeight: '500',
+    color: colors.ink,
+    marginTop: 10,
   },
   hint: {
-    fontSize: 13,
-    color: colors.muted,
-    lineHeight: 20,
-    marginBottom: spacing.xxl,
+    fontFamily: typography.body,
+    fontSize: 14,
+    color: 'rgba(32,33,30,0.5)',
+    lineHeight: 22,
+    marginTop: 6,
+    marginBottom: 26,
+  },
+
+  fieldLabel: {
+    fontFamily: typography.body,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.6,
+    color: 'rgba(32,33,30,0.55)',
+    marginBottom: 8,
   },
 
   // Text input
   inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.bg3,
+    backgroundColor: colors.card,
     borderWidth: 1.5,
-    borderColor: colors.rose,
-    borderRadius: radius.lg,
+    borderColor: 'rgba(32,33,30,0.12)',
+    borderRadius: 13,
     paddingHorizontal: spacing.lg,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 4,
   },
   inputWrapTall: {
-    alignItems: 'flex-start',
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
-  inputPrefix: {
-    fontSize: 20,
-    color: colors.rose,
-    fontWeight: '700',
-    marginRight: 4,
-  },
   input: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: '500',
-    color: colors.white,
-    paddingVertical: 16,
+    fontFamily: typography.body,
+    fontSize: 15,
+    color: colors.ink,
+    paddingVertical: 14,
   },
   inputMulti: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14.5,
+    lineHeight: 21,
     paddingVertical: 4,
-    height: 110,
+    height: 90,
     textAlignVertical: 'top',
   },
 
   // Date of birth
   dobRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   dobField: {
-    flex: 1,
-    backgroundColor: colors.bg3,
-    borderWidth: 1.5,
-    borderColor: colors.rose,
-    borderRadius: radius.lg,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 3,
+    gap: 8,
   },
-  dobFieldWide: { flex: 1.6 },
+  dobFieldWide: { flex: 0 },
   dobInput: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: colors.white,
+    fontFamily: typography.body,
+    width: 64,
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: 'rgba(32,33,30,0.12)',
+    borderRadius: 13,
+    paddingVertical: 14,
+    fontSize: 16,
     textAlign: 'center',
-    width: '100%',
-    padding: 0,
+    color: colors.ink,
   },
   dobLabel: {
-    fontSize: 9,
-    color: colors.muted,
-    letterSpacing: 1.5,
-    marginTop: 4,
+    fontFamily: typography.body,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.6,
+    color: 'rgba(32,33,30,0.55)',
   },
-  dobSep: {
-    fontSize: 28,
-    color: colors.muted2,
-    fontWeight: '300',
-    marginBottom: 18,
+  privacyRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 16,
+    alignItems: 'flex-start',
+  },
+  privacyText: {
+    fontFamily: typography.body,
+    flex: 1,
+    fontSize: 12,
+    color: 'rgba(32,33,30,0.5)',
+    lineHeight: 18,
   },
 
   // Gender
-  genderGrid: {
+  genderRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
-  },
-  genderCard: {
-    width: '47%',
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    borderRadius: radius.xl,
-    backgroundColor: colors.bg3,
-    borderWidth: 1.5,
-    borderColor: colors.border2,
-    alignItems: 'center',
     gap: 8,
-    position: 'relative',
   },
-  genderCardSel: {
-    borderColor: colors.rose,
-    backgroundColor: colors.roseDim2,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 5,
+  genderPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: 'rgba(32,33,30,0.12)',
+    backgroundColor: colors.card,
   },
-  genderEmoji: { fontSize: 32 },
-  genderLabel: { fontSize: 15, fontWeight: '600', color: colors.muted },
-  genderLabelSel: { color: colors.rose2 },
-  genderDot: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.rose,
+  genderPillSel: {
+    backgroundColor: colors.dark,
+    borderColor: colors.dark,
   },
+  genderPillText: { fontFamily: typography.body, fontSize: 13.5, fontWeight: '500', color: colors.ink },
+  genderPillTextSel: { color: colors.cream },
 
   // Photo
-  photoCard: {
-    height: 280,
-    borderRadius: radius.xl,
-    backgroundColor: colors.bg3,
-    borderWidth: 2,
-    borderColor: colors.border3,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
+  photoWrap: { alignItems: 'center', marginTop: 38 },
+  photoCircle: {
+    width: 116, height: 116, borderRadius: 58,
+    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.15)',
+    backgroundColor: colors.card,
+    alignItems: 'center', justifyContent: 'center',
     overflow: 'hidden',
   },
-  photoPlus: { fontSize: 52, color: colors.rose, fontWeight: '300' },
-  photoLabel: { fontSize: 11, color: colors.muted, letterSpacing: 2 },
-  photoImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: radius.xl,
+  photoCircleFilled: { borderColor: colors.gold },
+  photoImage: { width: '100%', height: '100%' },
+  photoCheckBadge: {
+    position: 'absolute', inset: 0,
+    backgroundColor: 'rgba(32,33,30,0.35)',
+    alignItems: 'center', justifyContent: 'center',
   },
-  photoOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingVertical: 10,
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
+  photoLabel: {
+    fontFamily: typography.body,
+    fontSize: 12.5, fontWeight: '500',
+    color: 'rgba(32,33,30,0.5)', marginTop: 12,
   },
-  photoChangeLabel: { fontSize: 11, color: colors.white, letterSpacing: 2 },
 
   // Interests with categories
+  interestCountRow: { alignItems: 'flex-end', marginTop: -18, marginBottom: 12 },
+  interestCountText: { fontFamily: typography.body, fontSize: 12.5, fontWeight: '600', color: colors.gold },
   catSection: { marginBottom: 24 },
   catTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.white,
-    marginBottom: 12,
-    letterSpacing: 0.3,
+    fontFamily: typography.body,
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: colors.gold,
+    marginBottom: 10,
   },
   tagRow: {
     flexDirection: 'row',
@@ -779,61 +695,39 @@ const styles = StyleSheet.create({
   },
   tag: {
     paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: radius.pill,
+    paddingVertical: 10,
+    borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: colors.border2,
-    backgroundColor: colors.bg3,
+    borderColor: 'rgba(32,33,30,0.12)',
+    backgroundColor: colors.card,
   },
   tagSel: {
-    backgroundColor: colors.roseDim2,
-    borderColor: colors.rose,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: colors.dark,
+    borderColor: colors.dark,
   },
-  tagText: { fontSize: 13, color: colors.muted },
-  tagTextSel: { color: colors.rose2, fontWeight: '600' },
-  interestCount: {
-    marginTop: 8,
-    marginBottom: 8,
-    fontSize: 10,
-    color: colors.muted,
-    letterSpacing: 1.5,
-  },
+  tagText: { fontFamily: typography.body, fontSize: 13.5, fontWeight: '500', color: colors.ink },
+  tagTextSel: { color: colors.cream },
 
   // Footer CTA
   footer: {
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: spacing.xl,
     paddingBottom: 36,
     paddingTop: 12,
   },
   continueBtn: {
-    backgroundColor: colors.rose,
-    borderRadius: radius.lg,
-    paddingVertical: 17,
+    backgroundColor: colors.gold,
+    borderRadius: 14,
+    paddingVertical: 16,
     alignItems: 'center',
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    elevation: 8,
   },
   continueBtnDisabled: {
-    backgroundColor: colors.bg4,
-    shadowOpacity: 0,
-    elevation: 0,
+    opacity: 0.5,
   },
   continueBtnText: {
+    fontFamily: typography.body,
     fontSize: 15,
-    fontWeight: '700',
-    color: colors.black,
-    letterSpacing: 2,
-  },
-  continueBtnTextDisabled: {
-    color: colors.muted,
+    fontWeight: '600',
+    color: colors.dark,
   },
 
   skipBtn: {
@@ -841,8 +735,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   skipBtnText: {
+    fontFamily: typography.body,
     fontSize: 13,
-    color: colors.muted,
-    letterSpacing: 0.5,
+    color: 'rgba(32,33,30,0.5)',
   },
 });

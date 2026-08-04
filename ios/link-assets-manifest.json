@@ -1,0 +1,21 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/InstrumentSans-Italic.ttf",
+      "sha1": "0432dea2a46fbf589b027649bcabee3f7408c14e"
+    },
+    {
+      "path": "assets/fonts/InstrumentSans.ttf",
+      "sha1": "052b3f29e1af69d03fa956c1589c4cc815b200f0"
+    },
+    {
+      "path": "assets/fonts/Newsreader-Italic.ttf",
+      "sha1": "699afde40b3cb1d7fb51326336bf070b05c7fbfd"
+    },
+    {
+      "path": "assets/fonts/Newsreader.ttf",
+      "sha1": "1f3f33594af32d544aaaad15490f86dbc176da7c"
+    }
+  ]
+}

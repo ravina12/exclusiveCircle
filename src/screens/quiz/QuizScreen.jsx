@@ -3,15 +3,14 @@ import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
 } from 'react-native';
-import { colors, spacing, radius } from '../../theme';
-import { MonoText, GradientButton, FakeStatusBar } from '../../components/common';
+import { colors, typography } from '../../theme';
+import { BackButton, GradientButton } from '../../components/common';
 
 const QUESTIONS = [
   {
     id: 'q1',
     text: 'Which club holds the most PL titles?',
     options: ['Arsenal FC', 'Manchester United', 'Manchester City', 'Liverpool FC'],
-    difficulty: 'Medium',
     correct: 1,
   },
 ];
@@ -22,53 +21,38 @@ export default function QuizScreen({ navigation, route }) {
   const [selected, setSelected] = useState(1); // pre-selected for static demo
 
   const q = QUESTIONS[0];
-  const letters = ['A', 'B', 'C', 'D'];
-  const totalQ = 8;
-  const attemptNum = 1;
+  const keys = ['A', 'B', 'C', 'D'];
+  const totalQ = 5;
 
   return (
     <View style={styles.container}>
-      <FakeStatusBar />
-
-      {/* Progress header */}
-      <View style={styles.progressHeader}>
-        <View style={styles.progressMeta}>
-          <MonoText style={styles.qCounter}>Q {currentQ + 1} of {totalQ}</MonoText>
-          <View style={styles.attemptPill}>
-            <MonoText style={styles.attemptText}>Attempt {attemptNum}/3</MonoText>
-          </View>
-        </View>
-        {/* Progress bar */}
+      {/* Header */}
+      <View style={styles.header}>
+        <BackButton onPress={() => navigation?.goBack()} />
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${((currentQ + 1) / totalQ) * 100}%` }]} />
         </View>
+        <Text style={styles.qCounter}>{currentQ + 1} / {totalQ}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.inner} bounces={false}>
-        {/* Group tag */}
-        <View style={styles.groupTag}>
-          <MonoText style={styles.groupTagText}>⚽ {groupName}</MonoText>
-        </View>
-
-        {/* Question */}
+        <Text style={styles.eyebrow}>{groupName}</Text>
         <Text style={styles.question}>{q.text}</Text>
 
-        {/* Options */}
         <View style={styles.options}>
           {q.options.map((opt, i) => (
             <TouchableOpacity
               key={i}
               style={[styles.optRow, selected === i && styles.optRowSelected]}
               onPress={() => setSelected(i)}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
-              <View style={[styles.optLetter, selected === i && styles.optLetterSelected]}>
-                <MonoText style={[styles.optLetterText, selected === i && styles.optLetterTextSel]}>
-                  {letters[i]}
-                </MonoText>
+              <View style={[styles.optKey, selected === i && styles.optKeySelected]}>
+                <Text style={[styles.optKeyText, selected === i && styles.optKeyTextSel]}>
+                  {keys[i]}
+                </Text>
               </View>
-              <Text style={[styles.optText, selected === i && styles.optTextSel]}>{opt}</Text>
-              {selected === i && <View style={styles.selectedDot} />}
+              <Text style={styles.optText}>{opt}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -76,14 +60,10 @@ export default function QuizScreen({ navigation, route }) {
 
       {/* Footer */}
       <View style={styles.footer}>
-        <MonoText style={styles.difficultyLabel}>● {q.difficulty}</MonoText>
-        <TouchableOpacity
-          style={styles.nextBtn}
+        <GradientButton
+          title="Continue"
           onPress={() => navigation?.goBack()}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.nextBtnText}>NEXT →</Text>
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );
@@ -92,125 +72,75 @@ export default function QuizScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
 
-  progressHeader: {
-    paddingHorizontal: 22,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  progressMeta: {
+  header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 14,
+    paddingHorizontal: 24,
+    paddingTop: 66,
   },
-  qCounter: { fontSize: 11, color: colors.muted },
-  attemptPill: {
-    backgroundColor: colors.bg3,
-    borderWidth: 1,
-    borderColor: colors.border2,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  attemptText: { fontSize: 9, color: colors.rose },
   progressTrack: {
-    height: 3,
-    backgroundColor: colors.bg4,
-    borderRadius: 2,
+    flex: 1,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(32,33,30,0.1)',
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: colors.rose,
-    borderRadius: 2,
+    backgroundColor: colors.gold,
+    borderRadius: 999,
   },
+  qCounter: { fontFamily: typography.body, fontSize: 13, fontWeight: '600', color: 'rgba(32,33,30,0.55)' },
 
-  inner: { padding: 22, paddingTop: 20 },
+  inner: { padding: 24, paddingTop: 34 },
 
-  groupTag: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.roseDim,
-    borderWidth: 1,
-    borderColor: colors.border2,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginBottom: 18,
+  eyebrow: {
+    fontFamily: typography.body,
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: colors.gold,
   },
-  groupTagText: { fontSize: 11, color: colors.rose },
 
   question: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.white,
-    lineHeight: 30,
-    marginBottom: 24,
+    fontFamily: typography.display,
+    fontSize: 25,
+    fontWeight: '500',
+    color: colors.ink,
+    lineHeight: 32,
+    marginTop: 10,
   },
 
-  options: { gap: 10 },
+  options: { gap: 11, marginTop: 26 },
   optRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.bg2,
-    borderRadius: 10,
-    padding: 8,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 14,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 15,
+    borderWidth: 2,
+    borderColor: 'rgba(32,33,30,0.1)',
   },
   optRowSelected: {
-    borderColor: colors.rose,
-    backgroundColor: colors.roseDim,
+    borderColor: colors.gold,
   },
-  optLetter: {
-    width: 22, height: 22, borderRadius: 7,
-    backgroundColor: colors.bg4,
+  optKey: {
+    width: 30, height: 30, borderRadius: 10,
+    backgroundColor: 'rgba(32,33,30,0.06)',
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border,
     flexShrink: 0,
   },
-  optLetterSelected: {
-    backgroundColor: colors.rose,
-    borderColor: colors.rose,
-  },
-  optLetterText: { fontSize: 10, color: colors.muted },
-  optLetterTextSel: { color: colors.black },
-  optText: { flex: 1, fontSize: 12, color: colors.white },
-  optTextSel: { color: colors.white, fontWeight: '500' },
-  selectedDot: {
-    width: 8, height: 8, borderRadius: 4,
-    backgroundColor: colors.rose, flexShrink: 0,
-  },
+  optKeySelected: { backgroundColor: colors.gold },
+  optKeyText: { fontFamily: typography.body, fontSize: 13, fontWeight: '600', color: 'rgba(32,33,30,0.5)' },
+  optKeyTextSel: { color: colors.dark },
+  optText: { fontFamily: typography.body, flex: 1, fontSize: 14.5, fontWeight: '500', color: colors.ink, lineHeight: 20 },
 
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 22,
+    paddingHorizontal: 24,
     paddingBottom: 28,
     paddingTop: 12,
-  },
-  difficultyLabel: { fontSize: 11, color: colors.rose },
-  nextBtn: {
-    backgroundColor: colors.rose,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: radius.lg,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  nextBtnText: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: 2,
-    color: colors.black,
   },
 });

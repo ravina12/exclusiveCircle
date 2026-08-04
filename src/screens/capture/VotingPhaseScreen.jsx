@@ -1,15 +1,16 @@
 // src/screens/capture/VotingPhaseScreen.jsx
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { colors, radius, avatarGradients } from '../../theme';
-import { MonoText } from '../../components/common';
+import LinearGradient from 'react-native-linear-gradient';
+import { colors, typography, avatarGradients } from '../../theme';
+import { BackButton, AvatarBox, HeartIcon } from '../../components/common';
 
 const PHOTOS = [
-  { id: '2', letter: 'R', bg: avatarGradients.g2[0], handle: '@riya_fc',  name: 'Riya',  emoji: '🌅', cardBg: '#1a0a2a' },
-  { id: '3', letter: 'S', bg: avatarGradients.g3[0], handle: '@sam_11',   name: 'Sam',   emoji: '🌄', cardBg: '#0a1a1a' },
-  { id: '4', letter: 'M', bg: avatarGradients.g4[0], handle: '@maya_k',   name: 'Maya',  emoji: '🌇', cardBg: '#1a100a' },
-  { id: '5', letter: 'K', bg: avatarGradients.g5[0], handle: '@karan_09', name: 'Karan', emoji: '🌆', cardBg: '#0a0a1a' },
-  { id: '6', letter: 'P', bg: '#1a0015',             handle: '@priya_v',  name: 'Priya', emoji: '🌃', cardBg: '#1a0a10' },
+  { id: '2', name: 'Riya',  g: 1 },
+  { id: '3', name: 'Sam',   g: 2 },
+  { id: '4', name: 'Maya',  g: 3 },
+  { id: '5', name: 'Karan', g: 4 },
+  { id: '6', name: 'Priya', g: 5 },
 ];
 
 export default function VotingPhaseScreen({ navigation }) {
@@ -28,19 +29,17 @@ export default function VotingPhaseScreen({ navigation }) {
     return (
       <View style={s.root}>
         <View style={s.header}>
-          <TouchableOpacity onPress={() => navigation?.goBack()} style={s.backBtn}>
-            <Text style={s.backText}>←</Text>
-          </TouchableOpacity>
-          <MonoText style={s.headerLabel}>🗳 VOTING PHASE</MonoText>
+          <BackButton dark onPress={() => navigation?.goBack()} />
+          <Text style={s.headerLabel}>Voting phase</Text>
         </View>
         <View style={s.doneWrap}>
-          <Text style={s.doneEmoji}>🗳</Text>
-          <Text style={s.doneTitle}>All Votes Cast!</Text>
-          <MonoText style={s.doneSub}>
+          <HeartIcon size={36} filled />
+          <Text style={s.doneTitle}>All votes cast!</Text>
+          <Text style={s.doneSub}>
             You voted for {totalVoted} of {PHOTOS.length} captures
-          </MonoText>
+          </Text>
           <TouchableOpacity style={s.doneBackBtn} onPress={() => navigation?.goBack()}>
-            <MonoText style={s.doneBackText}>BACK TO WAR HUB</MonoText>
+            <Text style={s.doneBackText}>Back to war hub</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -51,14 +50,12 @@ export default function VotingPhaseScreen({ navigation }) {
     <View style={s.root}>
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={s.backBtn}>
-          <Text style={s.backText}>←</Text>
-        </TouchableOpacity>
+        <BackButton dark onPress={() => navigation?.goBack()} />
         <View style={{ flex: 1 }}>
-          <MonoText style={s.headerLabel}>🗳 VOTING PHASE</MonoText>
-          <MonoText style={s.headerTimer}>22:45:12 remaining</MonoText>
+          <Text style={s.headerLabel}>Voting phase</Text>
+          <Text style={s.headerTimer}>22:45:12 remaining</Text>
         </View>
-        <MonoText style={s.counterText}>{index + 1} / {PHOTOS.length}</MonoText>
+        <Text style={s.counterText}>{index + 1} / {PHOTOS.length}</Text>
       </View>
 
       {/* Progress dots */}
@@ -73,21 +70,16 @@ export default function VotingPhaseScreen({ navigation }) {
 
       {/* Photo card */}
       <View style={s.cardWrap}>
-        <View style={[s.card, { backgroundColor: photo.cardBg }]}>
-          <View style={s.photoArea}>
-            <Text style={s.photoEmoji}>{photo.emoji}</Text>
-          </View>
+        <View style={s.card}>
+          <LinearGradient colors={avatarGradients[photo.g]} style={StyleSheet.absoluteFill} />
           <View style={s.photoMeta}>
-            <View style={[s.submitterAv, { backgroundColor: photo.bg }]}>
-              <Text style={s.submitterLetter}>{photo.letter}</Text>
-            </View>
+            <AvatarBox gradientIndex={photo.g} size={36} borderRadius={11} />
             <View style={{ flex: 1 }}>
               <Text style={s.submitterName}>{photo.name}</Text>
-              <MonoText style={s.submitterHandle}>{photo.handle}</MonoText>
             </View>
             {hasVoted && (
               <View style={s.votedBadge}>
-                <MonoText style={s.votedBadgeText}>VOTED ♥</MonoText>
+                <Text style={s.votedBadgeText}>Voted</Text>
               </View>
             )}
           </View>
@@ -97,27 +89,27 @@ export default function VotingPhaseScreen({ navigation }) {
       {/* Vote / Skip */}
       <View style={s.actionRow}>
         <TouchableOpacity style={s.skipBtn} onPress={goNext}>
-          <MonoText style={s.skipText}>SKIP →</MonoText>
+          <Text style={s.skipText}>Skip</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[s.voteBtn, hasVoted && s.voteBtnActive]}
           onPress={() => !hasVoted && setVoted(v => ({ ...v, [photo.id]: true }))}
         >
-          <Text style={s.voteHeart}>♥</Text>
-          <MonoText style={[s.voteBtnText, hasVoted && s.voteBtnTextActive]}>
-            {hasVoted ? 'VOTED' : 'VOTE'}
-          </MonoText>
+          <HeartIcon size={16} filled={hasVoted} />
+          <Text style={[s.voteBtnText, hasVoted && s.voteBtnTextActive]}>
+            {hasVoted ? 'Voted' : 'Vote'}
+          </Text>
         </TouchableOpacity>
       </View>
 
       {/* Prev / Next */}
       <View style={s.navRow}>
         <TouchableOpacity style={[s.navBtn, index === 0 && s.navBtnDisabled]} onPress={goPrev} disabled={index === 0}>
-          <MonoText style={s.navBtnText}>← PREV</MonoText>
+          <Text style={s.navBtnText}>Prev</Text>
         </TouchableOpacity>
-        <MonoText style={s.navLabel}>{index + 1} of {PHOTOS.length}</MonoText>
+        <Text style={s.navLabel}>{index + 1} of {PHOTOS.length}</Text>
         <TouchableOpacity style={s.navBtn} onPress={goNext}>
-          <MonoText style={s.navBtnText}>{index === PHOTOS.length - 1 ? 'FINISH ✓' : 'NEXT →'}</MonoText>
+          <Text style={s.navBtnText}>{index === PHOTOS.length - 1 ? 'Finish' : 'Next'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -125,53 +117,40 @@ export default function VotingPhaseScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: colors.dark },
 
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 16, paddingTop: 58, paddingBottom: 14,
+    borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.08)',
   },
-  backBtn: {
-    width: 34, height: 34, backgroundColor: colors.bg3,
-    borderRadius: 10, borderWidth: 1, borderColor: colors.border2,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  backText:    { color: colors.rose, fontSize: 16 },
-  headerLabel: { fontSize: 11, color: colors.rose, letterSpacing: 2 },
-  headerTimer: { fontSize: 9, color: colors.muted, marginTop: 1 },
-  counterText: { fontSize: 12, color: colors.muted },
+  headerLabel: { fontFamily: typography.body, fontSize: 11, color: colors.gold, letterSpacing: 2, fontWeight: '600' },
+  headerTimer: { fontFamily: typography.body, fontSize: 9, color: 'rgba(245,242,234,0.5)', marginTop: 1 },
+  counterText: { fontFamily: typography.body, fontSize: 12, color: 'rgba(245,242,234,0.5)' },
 
   dots:      { flexDirection: 'row', gap: 8, justifyContent: 'center', paddingVertical: 14 },
-  dot:       { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.muted2 },
-  dotActive: { backgroundColor: colors.rose, width: 20, borderRadius: 4 },
-  dotVoted:  { backgroundColor: colors.rose2 },
+  dot:       { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(245,242,234,0.2)' },
+  dotActive: { backgroundColor: colors.gold, width: 20, borderRadius: 4 },
+  dotVoted:  { backgroundColor: colors.gold },
 
   cardWrap: { flex: 1, paddingHorizontal: 16, paddingBottom: 8 },
   card: {
     flex: 1, borderRadius: 20,
-    borderWidth: 1.5, borderColor: colors.border2, overflow: 'hidden',
+    borderWidth: 1.5, borderColor: 'rgba(245,242,234,0.1)', overflow: 'hidden',
   },
-  photoArea:  { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  photoEmoji: { fontSize: 90 },
   photoMeta: {
+    position: 'absolute', left: 0, right: 0, bottom: 0,
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    padding: 14, backgroundColor: 'rgba(17,10,16,0.88)',
-    borderTopWidth: 1, borderTopColor: colors.border,
+    padding: 14, backgroundColor: 'rgba(17,10,16,0.7)',
+    borderTopWidth: 1, borderTopColor: 'rgba(245,242,234,0.1)',
   },
-  submitterAv: {
-    width: 36, height: 36, borderRadius: 11,
-    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-  },
-  submitterLetter: { fontSize: 15, color: colors.white },
-  submitterName:   { fontSize: 13, color: colors.white, fontWeight: '600' },
-  submitterHandle: { fontSize: 9, color: colors.muted },
+  submitterName:   { fontFamily: typography.body, fontSize: 13, color: colors.cream, fontWeight: '600' },
   votedBadge: {
-    backgroundColor: colors.roseDim, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: colors.rose,
+    backgroundColor: 'rgba(199,162,76,0.15)', borderRadius: 999,
+    borderWidth: 1, borderColor: colors.gold,
     paddingHorizontal: 8, paddingVertical: 3,
   },
-  votedBadgeText: { fontSize: 8, color: colors.rose },
+  votedBadgeText: { fontFamily: typography.body, fontSize: 8, color: colors.gold, fontWeight: '600' },
 
   actionRow: {
     flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 12,
@@ -179,34 +158,32 @@ const s = StyleSheet.create({
   },
   skipBtn: {
     flex: 1, paddingVertical: 14,
-    backgroundColor: colors.bg3, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: colors.border2, alignItems: 'center',
+    backgroundColor: colors.darkSheet, borderRadius: 14,
+    borderWidth: 1, borderColor: 'rgba(245,242,234,0.1)', alignItems: 'center',
   },
-  skipText:  { fontSize: 12, color: colors.muted, letterSpacing: 1 },
+  skipText:  { fontFamily: typography.body, fontSize: 12, color: 'rgba(245,242,234,0.5)', letterSpacing: 1, fontWeight: '600' },
   voteBtn: {
     flex: 2, paddingVertical: 14,
-    backgroundColor: colors.bg3, borderRadius: radius.lg,
-    borderWidth: 1.5, borderColor: colors.border2,
+    backgroundColor: colors.darkSheet, borderRadius: 14,
+    borderWidth: 1.5, borderColor: 'rgba(245,242,234,0.1)',
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  voteBtnActive:    { backgroundColor: colors.roseDim, borderColor: colors.rose },
-  voteHeart:        { fontSize: 18, color: colors.rose },
-  voteBtnText:      { fontSize: 13, color: colors.muted, letterSpacing: 1, fontFamily: 'monospace' },
-  voteBtnTextActive:{ color: colors.rose },
+  voteBtnActive:    { backgroundColor: 'rgba(199,162,76,0.15)', borderColor: colors.gold },
+  voteBtnText:      { fontFamily: typography.body, fontSize: 13, color: 'rgba(245,242,234,0.5)', letterSpacing: 1, fontWeight: '600' },
+  voteBtnTextActive:{ color: colors.gold },
 
   navRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingBottom: 28, paddingTop: 4,
   },
-  navBtn:         { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.bg3, borderRadius: 8, borderWidth: 1, borderColor: colors.border2 },
+  navBtn:         { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.darkSheet, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(245,242,234,0.1)' },
   navBtnDisabled: { opacity: 0.3 },
-  navBtnText:     { fontSize: 10, color: colors.muted, letterSpacing: 1 },
-  navLabel:       { fontSize: 10, color: colors.muted },
+  navBtnText:     { fontFamily: typography.body, fontSize: 10, color: 'rgba(245,242,234,0.5)', letterSpacing: 1, fontWeight: '600' },
+  navLabel:       { fontFamily: typography.body, fontSize: 10, color: 'rgba(245,242,234,0.5)' },
 
   doneWrap:     { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 },
-  doneEmoji:    { fontSize: 56 },
-  doneTitle:    { fontSize: 22, color: colors.white, fontWeight: '700' },
-  doneSub:      { fontSize: 12, color: colors.muted, textAlign: 'center' },
-  doneBackBtn:  { marginTop: 8, borderWidth: 1, borderColor: colors.rose, borderRadius: radius.pill, paddingHorizontal: 24, paddingVertical: 10 },
-  doneBackText: { fontSize: 11, color: colors.rose, letterSpacing: 1.5 },
+  doneTitle:    { fontFamily: typography.display, fontSize: 24, color: colors.cream, fontWeight: '500' },
+  doneSub:      { fontFamily: typography.body, fontSize: 12, color: 'rgba(245,242,234,0.55)', textAlign: 'center' },
+  doneBackBtn:  { marginTop: 8, borderWidth: 1, borderColor: colors.gold, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 10 },
+  doneBackText: { fontFamily: typography.body, fontSize: 11, color: colors.gold, letterSpacing: 1.5, fontWeight: '600' },
 });

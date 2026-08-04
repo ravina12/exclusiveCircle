@@ -1,21 +1,18 @@
 // src/screens/capture/WarResultsScreen.jsx
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { colors, radius, avatarGradients } from '../../theme';
-import { MonoText, GradientButton } from '../../components/common';
-
-const GOLD     = '#E8B84B';
-const GOLD_DIM = 'rgba(232,184,75,0.12)';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { colors, typography } from '../../theme';
+import { BackButton, GradientButton, CrownIcon, AvatarBox } from '../../components/common';
 
 const RESULTS = [
-  { rank: 1,    id: '3', letter: 'S', bg: avatarGradients.g3[0], name: 'Sam',   handle: '@sam_11',      votes: 15, ap: 10 },
-  { rank: 2,    id: '1', letter: 'A', bg: avatarGradients.g1[0], name: 'Alex',  handle: '@alex_hunter', votes: 12, ap: 5,  isYou: true },
-  { rank: 3,    id: '5', letter: 'K', bg: avatarGradients.g5[0], name: 'Karan', handle: '@karan_09',    votes: 11, ap: 3  },
-  { rank: 4,    id: '2', letter: 'R', bg: avatarGradients.g2[0], name: 'Riya',  handle: '@riya_fc',     votes: 8,  ap: 2  },
-  { rank: 5,    id: '4', letter: 'M', bg: avatarGradients.g4[0], name: 'Maya',  handle: '@maya_k',      votes: 6,  ap: 1  },
-  { rank: null, id: '6', letter: 'P', bg: '#1a0015',             name: 'Priya', handle: '@priya_v',     votes: null, ap: 0 },
-  { rank: null, id: '7', letter: 'D', bg: '#001a15',             name: 'Dev',   handle: '@dev_m',       votes: null, ap: 0 },
-  { rank: null, id: '8', letter: 'N', bg: '#1a1500',             name: 'Neel',  handle: '@neel_s',      votes: null, ap: 0 },
+  { rank: 1,    id: '3', g: 2, name: 'Sam',   votes: 15, ap: 10 },
+  { rank: 2,    id: '1', g: 0, name: 'Alex',  votes: 12, ap: 5,  isYou: true },
+  { rank: 3,    id: '5', g: 4, name: 'Karan', votes: 11, ap: 3  },
+  { rank: 4,    id: '2', g: 1, name: 'Riya',  votes: 8,  ap: 2  },
+  { rank: 5,    id: '4', g: 3, name: 'Maya',  votes: 6,  ap: 1  },
+  { rank: null, id: '6', g: 5, name: 'Priya', votes: null, ap: 0 },
+  { rank: null, id: '7', g: 6, name: 'Dev',   votes: null, ap: 0 },
+  { rank: null, id: '8', g: 7, name: 'Neel',  votes: null, ap: 0 },
 ];
 
 const winner = RESULTS[0];
@@ -26,15 +23,13 @@ export default function WarResultsScreen({ navigation }) {
     <View style={s.root}>
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={s.backBtn}>
-          <Text style={s.backText}>←</Text>
-        </TouchableOpacity>
+        <BackButton dark onPress={() => navigation?.goBack()} />
         <View style={{ flex: 1 }}>
-          <MonoText style={s.headerLabel}>🏆 WAR RESULTS</MonoText>
+          <Text style={s.headerLabel}>War results</Text>
           <Text style={s.headerSub}>Premier League Nerds</Text>
         </View>
         <View style={s.finalBadge}>
-          <MonoText style={s.finalBadgeText}>FINAL</MonoText>
+          <Text style={s.finalBadgeText}>Final</Text>
         </View>
       </View>
 
@@ -42,23 +37,22 @@ export default function WarResultsScreen({ navigation }) {
 
         {/* Winner card */}
         <View style={s.winnerCard}>
-          <View style={s.winnerGoldLine} />
-          <Text style={s.warOverLabel}>⚔ WAR OVER</Text>
-          <MonoText style={s.crownLabel}>👑 WINNER</MonoText>
-          <View style={[s.winnerAv, { backgroundColor: winner.bg }]}>
-            <Text style={s.winnerAvLetter}>{winner.letter}</Text>
+          <Text style={s.warOverLabel}>War over</Text>
+          <View style={s.crownRow}>
+            <CrownIcon size={16} />
+            <Text style={s.crownLabel}>Winner</Text>
           </View>
+          <AvatarBox gradientIndex={winner.g} size={72} borderRadius={22} bordered />
           <Text style={s.winnerName}>{winner.name}</Text>
-          <MonoText style={s.winnerHandle}>{winner.handle}</MonoText>
           <View style={s.winnerStats}>
             <View style={s.stat}>
-              <MonoText style={s.statValue}>{winner.votes}</MonoText>
-              <MonoText style={s.statLabel}>VOTES</MonoText>
+              <Text style={s.statValue}>{winner.votes}</Text>
+              <Text style={s.statLabel}>VOTES</Text>
             </View>
             <View style={s.statDivider} />
             <View style={s.stat}>
-              <MonoText style={[s.statValue, { color: GOLD }]}>+{winner.ap}</MonoText>
-              <MonoText style={s.statLabel}>AP EARNED</MonoText>
+              <Text style={[s.statValue, { color: colors.gold }]}>+{winner.ap}</Text>
+              <Text style={s.statLabel}>AP EARNED</Text>
             </View>
           </View>
         </View>
@@ -66,18 +60,16 @@ export default function WarResultsScreen({ navigation }) {
         {/* My result */}
         {me && (
           <View style={s.myCard}>
-            <MonoText style={s.myCardLabel}>YOUR RESULT</MonoText>
+            <Text style={s.myCardLabel}>YOUR RESULT</Text>
             <View style={s.myRow}>
-              <MonoText style={s.myRank}>#{me.rank}</MonoText>
-              <View style={[s.myAv, { backgroundColor: me.bg }]}>
-                <Text style={s.myAvLetter}>{me.letter}</Text>
-              </View>
+              <Text style={s.myRank}>#{me.rank}</Text>
+              <AvatarBox gradientIndex={me.g} size={38} borderRadius={12} />
               <View style={{ flex: 1 }}>
-                <Text style={s.myName}>You · {me.handle}</Text>
-                <MonoText style={s.myVotes}>{me.votes} votes received</MonoText>
+                <Text style={s.myName}>You</Text>
+                <Text style={s.myVotes}>{me.votes} votes received</Text>
               </View>
               <View style={s.apBadge}>
-                <MonoText style={s.apBadgeText}>+{me.ap} AP</MonoText>
+                <Text style={s.apBadgeText}>+{me.ap} AP</Text>
               </View>
             </View>
           </View>
@@ -85,14 +77,14 @@ export default function WarResultsScreen({ navigation }) {
 
         {/* Leaderboard */}
         <View style={s.section}>
-          <MonoText style={s.sectionLabel}>LEADERBOARD</MonoText>
+          <Text style={s.sectionLabel}>LEADERBOARD</Text>
           <View style={s.leaderboard}>
             {RESULTS.filter(r => r.rank !== null).map(r => (
               <LeaderRow key={r.id} result={r} />
             ))}
             <View style={s.noSubmitDivider}>
               <View style={s.divLine} />
-              <MonoText style={s.divText}>DID NOT SUBMIT</MonoText>
+              <Text style={s.divText}>DID NOT SUBMIT</Text>
               <View style={s.divLine} />
             </View>
             {RESULTS.filter(r => r.rank === null).map(r => (
@@ -101,7 +93,7 @@ export default function WarResultsScreen({ navigation }) {
           </View>
         </View>
 
-        <GradientButton title="← BACK TO CIRCLE" onPress={() => navigation?.navigate('Main')} />
+        <GradientButton title="Back to circle" onPress={() => navigation?.navigate('Main')} />
 
       </ScrollView>
     </View>
@@ -113,145 +105,122 @@ function LeaderRow({ result, noSubmit }) {
   return (
     <View style={[
       s.leaderRow,
-      isFirst     && s.leaderRowFirst,
+      isFirst      && s.leaderRowFirst,
       result.isYou && s.leaderRowYou,
-      noSubmit    && s.leaderRowMuted,
+      noSubmit     && s.leaderRowMuted,
     ]}>
-      <MonoText style={[s.rankNum, isFirst && s.rankNumFirst]}>
+      <Text style={[s.rankNum, isFirst && s.rankNumFirst]}>
         {noSubmit ? '—' : `#${result.rank}`}
-      </MonoText>
-      <View style={[s.leaderAv, { backgroundColor: result.bg }]}>
-        <Text style={s.leaderAvLetter}>{result.letter}</Text>
-      </View>
+      </Text>
+      <AvatarBox gradientIndex={result.g} size={34} borderRadius={10} />
       <View style={{ flex: 1 }}>
-        <Text style={[s.leaderName, isFirst && s.leaderNameFirst]}>
-          {result.name}{result.isYou ? ' (You)' : ''}{isFirst ? ' 👑' : ''}
-        </Text>
-        <MonoText style={s.leaderHandle}>{result.handle}</MonoText>
+        <View style={s.leaderNameRow}>
+          <Text style={[s.leaderName, isFirst && s.leaderNameFirst]}>
+            {result.name}{result.isYou ? ' (You)' : ''}
+          </Text>
+          {isFirst && <CrownIcon size={11} />}
+        </View>
       </View>
       {!noSubmit ? (
         <>
-          <MonoText style={[s.leaderVotes, isFirst && s.leaderVotesFirst]}>{result.votes}♥</MonoText>
+          <Text style={[s.leaderVotes, isFirst && s.leaderVotesFirst]}>{result.votes}</Text>
           {result.ap > 0 && (
             <View style={[s.leaderApPill, isFirst && s.leaderApPillFirst]}>
-              <MonoText style={[s.leaderApText, isFirst && s.leaderApTextFirst]}>+{result.ap}AP</MonoText>
+              <Text style={[s.leaderApText, isFirst && s.leaderApTextFirst]}>+{result.ap}AP</Text>
             </View>
           )}
         </>
       ) : (
-        <MonoText style={s.noSubmitTag}>no capture</MonoText>
+        <Text style={s.noSubmitTag}>no capture</Text>
       )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: colors.dark },
 
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 16, paddingTop: 58, paddingBottom: 14,
+    borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.08)',
   },
-  backBtn: {
-    width: 34, height: 34, backgroundColor: colors.bg3,
-    borderRadius: 10, borderWidth: 1, borderColor: colors.border2,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  backText:       { color: colors.rose, fontSize: 16 },
-  headerLabel:    { fontSize: 12, color: colors.rose, letterSpacing: 2 },
-  headerSub:      { fontSize: 11, color: colors.muted, marginTop: 1 },
+  headerLabel:    { fontFamily: typography.body, fontSize: 12, color: colors.gold, letterSpacing: 2, fontWeight: '600' },
+  headerSub:      { fontFamily: typography.body, fontSize: 11, color: 'rgba(245,242,234,0.5)', marginTop: 1 },
   finalBadge: {
-    backgroundColor: GOLD_DIM, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: GOLD,
+    backgroundColor: 'rgba(199,162,76,0.15)', borderRadius: 999,
+    borderWidth: 1, borderColor: colors.gold,
     paddingHorizontal: 8, paddingVertical: 3,
   },
-  finalBadgeText: { fontSize: 9, color: GOLD, letterSpacing: 1.5 },
+  finalBadgeText: { fontFamily: typography.body, fontSize: 9, color: colors.gold, letterSpacing: 1.5, fontWeight: '600' },
 
-  scroll: { paddingHorizontal: 16, paddingBottom: 36, gap: 16 },
+  scroll: { paddingHorizontal: 16, paddingBottom: 36, gap: 16, paddingTop: 14 },
 
   winnerCard: {
-    backgroundColor: colors.bg2, borderRadius: radius.xl,
-    borderWidth: 1.5, borderColor: GOLD,
-    padding: 24, alignItems: 'center', gap: 8, overflow: 'hidden', marginTop: 14,
+    backgroundColor: colors.darkSheet, borderRadius: 18,
+    borderWidth: 1.5, borderColor: colors.gold,
+    padding: 24, alignItems: 'center', gap: 6,
   },
-  winnerGoldLine: { position: 'absolute', top: 0, left: 0, right: 0, height: 3, backgroundColor: GOLD },
-  warOverLabel:   { fontSize: 11, color: colors.muted },
-  crownLabel:     { fontSize: 13, color: GOLD, letterSpacing: 3 },
-  winnerAv: {
-    width: 72, height: 72, borderRadius: 22,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: GOLD, marginVertical: 4,
-  },
-  winnerAvLetter: { fontSize: 30, color: colors.white },
-  winnerName:     { fontSize: 20, color: colors.white, fontWeight: '700' },
-  winnerHandle:   { fontSize: 10, color: colors.muted },
+  warOverLabel:   { fontFamily: typography.body, fontSize: 11, color: 'rgba(245,242,234,0.5)' },
+  crownRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  crownLabel:     { fontFamily: typography.body, fontSize: 12, color: colors.gold, letterSpacing: 2.5, fontWeight: '600' },
+  winnerName:     { fontFamily: typography.display, fontSize: 22, color: colors.cream, fontWeight: '500', marginTop: 6 },
   winnerStats:    { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 },
   stat:           { alignItems: 'center', gap: 2 },
-  statValue:      { fontSize: 22, color: colors.rose, fontFamily: 'monospace', fontWeight: '700' },
-  statLabel:      { fontSize: 8, color: colors.muted, letterSpacing: 1.5 },
-  statDivider:    { width: 1, height: 32, backgroundColor: colors.border2 },
+  statValue:      { fontFamily: typography.display, fontSize: 20, color: colors.cream, fontWeight: '500' },
+  statLabel:      { fontFamily: typography.body, fontSize: 8, color: 'rgba(245,242,234,0.5)', letterSpacing: 1.5, fontWeight: '600' },
+  statDivider:    { width: 1, height: 32, backgroundColor: 'rgba(245,242,234,0.12)' },
 
   myCard: {
-    backgroundColor: colors.bg2, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: colors.rose, padding: 14, gap: 8,
+    backgroundColor: colors.darkSheet, borderRadius: 16,
+    borderWidth: 1, borderColor: 'rgba(199,162,76,0.3)', padding: 14, gap: 8,
   },
-  myCardLabel: { fontSize: 9, color: colors.rose, letterSpacing: 2 },
+  myCardLabel: { fontFamily: typography.body, fontSize: 9, color: colors.gold, letterSpacing: 2, fontWeight: '600' },
   myRow:       { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  myRank:      { fontSize: 18, color: colors.rose, fontWeight: '700', width: 30 },
-  myAv: {
-    width: 38, height: 38, borderRadius: 12,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  myAvLetter:  { fontSize: 16, color: colors.white },
-  myName:      { fontSize: 13, color: colors.white },
-  myVotes:     { fontSize: 9, color: colors.muted },
+  myRank:      { fontFamily: typography.display, fontSize: 18, color: colors.gold, fontWeight: '500', width: 30 },
+  myName:      { fontFamily: typography.body, fontSize: 13, color: colors.cream, fontWeight: '600' },
+  myVotes:     { fontFamily: typography.body, fontSize: 9, color: 'rgba(245,242,234,0.5)' },
   apBadge: {
-    backgroundColor: GOLD_DIM, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: GOLD,
+    backgroundColor: 'rgba(199,162,76,0.15)', borderRadius: 999,
+    borderWidth: 1, borderColor: colors.gold,
     paddingHorizontal: 8, paddingVertical: 3,
   },
-  apBadgeText: { fontSize: 10, color: GOLD },
+  apBadgeText: { fontFamily: typography.body, fontSize: 10, color: colors.gold, fontWeight: '600' },
 
   section:      { gap: 10 },
-  sectionLabel: { fontSize: 9, color: colors.muted, letterSpacing: 2 },
+  sectionLabel: { fontFamily: typography.body, fontSize: 9, color: 'rgba(245,242,234,0.45)', letterSpacing: 2, fontWeight: '600' },
   leaderboard:  {
-    backgroundColor: colors.bg2, borderRadius: radius.lg,
-    borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
+    backgroundColor: colors.darkSheet, borderRadius: 16,
+    borderWidth: 1, borderColor: 'rgba(245,242,234,0.08)', overflow: 'hidden',
   },
   leaderRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     paddingHorizontal: 14, paddingVertical: 11,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.06)',
   },
-  leaderRowFirst: { backgroundColor: GOLD_DIM },
-  leaderRowYou:   { backgroundColor: colors.roseDim },
+  leaderRowFirst: { backgroundColor: 'rgba(199,162,76,0.1)' },
+  leaderRowYou:   { backgroundColor: 'rgba(199,162,76,0.06)' },
   leaderRowMuted: { opacity: 0.5 },
-  rankNum:        { fontSize: 12, color: colors.muted, width: 24, fontFamily: 'monospace' },
-  rankNumFirst:   { color: GOLD, fontSize: 14, fontWeight: '700' },
-  leaderAv: {
-    width: 34, height: 34, borderRadius: 10,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  leaderAvLetter:    { fontSize: 14, color: colors.white },
-  leaderName:        { fontSize: 13, color: colors.white },
-  leaderNameFirst:   { color: GOLD, fontWeight: '600' },
-  leaderHandle:      { fontSize: 9, color: colors.muted },
-  leaderVotes:       { fontSize: 12, color: colors.muted, fontFamily: 'monospace' },
-  leaderVotesFirst:  { color: GOLD },
+  rankNum:        { fontFamily: typography.body, fontSize: 12, color: 'rgba(245,242,234,0.45)', width: 24 },
+  rankNumFirst:   { color: colors.gold, fontSize: 14, fontWeight: '700' },
+  leaderNameRow:  { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  leaderName:        { fontFamily: typography.body, fontSize: 13, color: colors.cream },
+  leaderNameFirst:   { color: colors.gold, fontWeight: '600' },
+  leaderVotes:       { fontFamily: typography.body, fontSize: 12, color: 'rgba(245,242,234,0.5)' },
+  leaderVotesFirst:  { color: colors.gold },
   leaderApPill: {
-    backgroundColor: colors.roseDim, borderRadius: radius.sm,
-    borderWidth: 1, borderColor: colors.border2,
+    backgroundColor: 'rgba(199,162,76,0.12)', borderRadius: 8,
+    borderWidth: 1, borderColor: 'rgba(245,242,234,0.1)',
     paddingHorizontal: 6, paddingVertical: 2,
   },
-  leaderApPillFirst: { backgroundColor: GOLD_DIM, borderColor: GOLD },
-  leaderApText:      { fontSize: 8, color: colors.rose },
-  leaderApTextFirst: { color: GOLD },
+  leaderApPillFirst: { backgroundColor: 'rgba(199,162,76,0.2)', borderColor: colors.gold },
+  leaderApText:      { fontFamily: typography.body, fontSize: 8, color: colors.gold },
+  leaderApTextFirst: { color: colors.gold },
   noSubmitDivider: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.bg3,
+    paddingHorizontal: 14, paddingVertical: 8, backgroundColor: 'rgba(245,242,234,0.03)',
   },
-  divLine: { flex: 1, height: 1, backgroundColor: colors.border2 },
-  divText: { fontSize: 8, color: colors.muted2, letterSpacing: 1 },
-  noSubmitTag: { fontSize: 9, color: colors.muted2 },
+  divLine: { flex: 1, height: 1, backgroundColor: 'rgba(245,242,234,0.1)' },
+  divText: { fontFamily: typography.body, fontSize: 8, color: 'rgba(245,242,234,0.35)', letterSpacing: 1 },
+  noSubmitTag: { fontFamily: typography.body, fontSize: 9, color: 'rgba(245,242,234,0.35)' },
 });

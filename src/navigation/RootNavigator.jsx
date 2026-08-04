@@ -5,7 +5,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { colors, typography } from '../theme';
+import { ChatTabIcon, ExploreTabIcon, ProfileTabIcon } from '../components/common';
 
 // Auth screens
 import SplashScreen        from '../screens/auth/SplashScreen';
@@ -45,30 +46,27 @@ function MainTabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: colors.border,
+          backgroundColor: 'rgba(245,242,234,0.97)',
+          borderTopColor: 'rgba(32,33,30,0.08)',
           borderTopWidth: 1,
           height: 54 + insets.bottom,
           paddingBottom: insets.bottom + 6,
-          paddingTop: 8,
+          paddingTop: 10,
         },
-        tabBarActiveTintColor: colors.rose,
-        tabBarInactiveTintColor: colors.muted2,
+        tabBarActiveTintColor: colors.ink,
+        tabBarInactiveTintColor: 'rgba(32,33,30,0.35)',
         tabBarIcon: ({ focused }) => {
-          const icons = { Chats: '💬', Explore: '🔍', Profile: '👤' };
-          return (
-            <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>
-              {icons[route.name]}
-            </Text>
-          );
+          const color = focused ? colors.ink : 'rgba(32,33,30,0.35)';
+          const Icons = { Chats: ChatTabIcon, Explore: ExploreTabIcon, Profile: ProfileTabIcon };
+          const Icon = Icons[route.name];
+          return <Icon size={22} color={color} />;
         },
         tabBarLabel: ({ color }) => (
           <Text style={{
-            fontSize: 9,
+            fontSize: 10.5,
+            fontWeight: '600',
             color,
-            fontFamily: 'monospace',
-            letterSpacing: 1,
-            textTransform: 'uppercase',
+            fontFamily: typography.body,
           }}>
             {route.name}
           </Text>

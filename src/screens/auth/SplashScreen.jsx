@@ -3,38 +3,23 @@ import React, { useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, Animated, Easing,
 } from 'react-native';
-import { colors } from '../../theme';
-import { MonoText } from '../../components/common';
+import { colors, typography } from '../../theme';
+import { CrownIcon } from '../../components/common';
 import { getStoredTokens, clearTokens, isSessionExpired, updateLastActive } from '../../services/authStorage';
 import { refreshAccessToken, authStore } from '../../services/api';
 
 export default function SplashScreen({ navigation }) {
-  const barAnim   = useRef(new Animated.Value(0)).current;
-  const ringScale = useRef(new Animated.Value(1)).current;
-  const glowAnim  = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const barAnim  = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+
     // Loading bar sweep
     Animated.loop(
       Animated.sequence([
         Animated.timing(barAnim, { toValue: 1, duration: 2000, easing: Easing.inOut(Easing.ease), useNativeDriver: false }),
         Animated.timing(barAnim, { toValue: 0, duration: 0, useNativeDriver: false }),
-      ])
-    ).start();
-
-    // Ring pulse
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(ringScale, { toValue: 1.04, duration: 1500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(ringScale, { toValue: 1,    duration: 1500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ])
-    ).start();
-
-    // Glow pulse
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, { toValue: 1, duration: 2000, useNativeDriver: true }),
-        Animated.timing(glowAnim, { toValue: 0.4, duration: 2000, useNativeDriver: true }),
       ])
     ).start();
 
@@ -65,35 +50,28 @@ export default function SplashScreen({ navigation }) {
       });
 
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount only
   }, []);
 
   const barWidth = barAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0%', '80%', '0%'] });
 
   return (
     <View style={styles.container}>
-      {/* Rings */}
-      <Animated.View style={[styles.ring, styles.ring1, { transform: [{ scale: ringScale }] }]} />
-      <Animated.View style={[styles.ring, styles.ring2, { transform: [{ scale: ringScale }], opacity: 0.7 }]} />
-      <Animated.View style={[styles.ring, styles.ring3, { transform: [{ scale: ringScale }], opacity: 0.5 }]} />
+      <Animated.View style={[styles.inner, { opacity: fadeAnim }]}>
+        <View style={{ flex: 1.1 }} />
 
-      {/* Glow */}
-      <Animated.View style={[styles.glow, { opacity: glowAnim }]} />
+        <CrownIcon size={46} color={colors.gold} />
 
-      {/* Logo */}
-      <View style={styles.logoWrap}>
-        <View style={styles.emblem}>
-          <Text style={styles.emblemIcon}>⭕</Text>
+        <Text style={styles.wordmark}>Exclusive Circle</Text>
+        <Text style={styles.tagline}>A quieter kind of circle</Text>
+        <Text style={styles.quote}>Make things with the few people who get you.</Text>
+
+        <View style={{ flex: 1.4 }} />
+
+        <View style={styles.barTrack}>
+          <Animated.View style={[styles.barFill, { width: barWidth }]} />
         </View>
-        <View style={styles.wordmarkWrap}>
-          <Text style={styles.wordmark}>EXCLUSIVE{'\n'}CIRCLE</Text>
-          <MonoText style={styles.tagline}>EARN YOUR PLACE</MonoText>
-        </View>
-      </View>
-
-      {/* Loading bar */}
-      <View style={styles.barTrack}>
-        <Animated.View style={[styles.barFill, { width: barWidth }]} />
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -101,73 +79,54 @@ export default function SplashScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.dark,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  ring: {
-    position: 'absolute',
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  ring1: { width: 180, height: 180 },
-  ring2: { width: 280, height: 280, borderColor: 'rgba(212,83,126,0.08)' },
-  ring3: { width: 380, height: 380, borderColor: 'rgba(212,83,126,0.05)' },
-  glow: {
-    position: 'absolute',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: 'rgba(212,83,126,0.12)',
-  },
-  logoWrap: {
+  inner: {
+    flex: 1,
+    width: '100%',
     alignItems: 'center',
-    gap: 20,
-    zIndex: 2,
+    paddingHorizontal: 32,
+    paddingBottom: 44,
   },
-  emblem: {
-    width: 88,
-    height: 88,
-    backgroundColor: colors.bg3,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderColor: colors.border3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  emblemIcon: { fontSize: 40 },
-  wordmarkWrap: { alignItems: 'center', gap: 6 },
   wordmark: {
-    fontSize: 34,
-    fontWeight: '700',
-    color: colors.white,
-    letterSpacing: 3,
+    fontFamily: typography.display,
+    fontSize: 33,
+    fontWeight: '500',
+    color: colors.cream,
+    marginTop: 20,
+    letterSpacing: 0.4,
     textAlign: 'center',
-    lineHeight: 38,
   },
   tagline: {
-    fontSize: 12,
-    letterSpacing: 6,
-    color: colors.rose,
-    marginTop: 4,
+    fontFamily: typography.body,
+    marginTop: 16,
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 2.6,
+    textTransform: 'uppercase',
+    color: colors.gold,
+  },
+  quote: {
+    fontFamily: typography.displayItalic,
+    fontStyle: 'italic',
+    marginTop: 30,
+    fontSize: 21,
+    color: 'rgba(245,242,234,0.72)',
+    lineHeight: 32,
+    maxWidth: 250,
+    textAlign: 'center',
   },
   barTrack: {
-    marginTop: 64,
     width: 110,
     height: 2,
-    backgroundColor: colors.bg4,
+    backgroundColor: 'rgba(245,242,234,0.12)',
     borderRadius: 2,
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
-    backgroundColor: colors.rose,
+    backgroundColor: colors.gold,
     borderRadius: 2,
   },
 });

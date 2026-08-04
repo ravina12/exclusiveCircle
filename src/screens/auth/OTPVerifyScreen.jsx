@@ -18,12 +18,10 @@ import {
   createUserWithEmailAndPassword,
 } from '@react-native-firebase/auth';
 import { verifyFirebaseToken } from '../../services/api';
-import { colors, spacing, radius } from '../../theme';
+import { colors, typography } from '../../theme';
 import {
   BackButton,
   GradientButton,
-  MonoText,
-  FakeStatusBar,
 } from '../../components/common';
 
 const COUNTRY_CODE = '+91';
@@ -106,8 +104,8 @@ export default function OTPVerifyScreen({ navigation, route }) {
       const credential = await confirmation.confirm(otp);
       const idToken = await credential.user.getIdToken();
       const data = await verifyFirebaseToken(idToken);
-      const isNewUser = data?.isNewUser ?? data?.data?.isNewUser;
-      const dest = isNewUser === false ? 'Main' : 'ProfileSetup';
+      const isOnboarded = data?.data?.user?.isOnboarded ?? data?.user?.isOnboarded;
+      const dest = isOnboarded === true ? 'Main' : 'ProfileSetup';
       navigation?.reset?.({ index: 0, routes: [{ name: dest }] });
     } catch (e) {
       const isWrongCode = e.code === 'auth/invalid-verification-code' || e.code === 'auth/code-expired';
@@ -143,8 +141,8 @@ export default function OTPVerifyScreen({ navigation, route }) {
       const credential = await signInWithEmailAndPassword(getAuth(), email.trim(), password);
       const idToken = await credential.user.getIdToken();
       const data = await verifyFirebaseToken(idToken);
-      const isNewUser = data?.isNewUser ?? data?.data?.isNewUser;
-      const dest = isNewUser === false ? 'Main' : 'ProfileSetup';
+      const isOnboarded = data?.data?.user?.isOnboarded ?? data?.user?.isOnboarded;
+      const dest = isOnboarded === true ? 'Main' : 'ProfileSetup';
       navigation?.reset?.({ index: 0, routes: [{ name: dest }] });
     } catch (e) {
       const notFound =
@@ -196,10 +194,8 @@ export default function OTPVerifyScreen({ navigation, route }) {
     }
   };
 
-  const titleMain =
-    loginMethod === 'phone' ? (phase === 'phone' ? 'Enter\n' : 'Verify\n') : 'Sign\n';
-  const titleAccent =
-    loginMethod === 'phone' ? (phase === 'phone' ? 'Phone.' : 'OTP.') : 'In.';
+  const heading =
+    loginMethod === 'phone' ? (phase === 'phone' ? 'Enter phone.' : 'Verify OTP.') : 'Sign in.';
 
   return (
     <KeyboardAvoidingView
@@ -207,7 +203,6 @@ export default function OTPVerifyScreen({ navigation, route }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.container}>
-        <FakeStatusBar />
         <ScrollView
           contentContainerStyle={styles.inner}
           bounces={false}
@@ -215,10 +210,8 @@ export default function OTPVerifyScreen({ navigation, route }) {
         >
           <BackButton onPress={handleBack} />
 
-          <Text style={styles.title}>
-            {titleMain}
-            <Text style={styles.accent}>{titleAccent}</Text>
-          </Text>
+          <Text style={styles.eyebrow}>Exclusive Circle</Text>
+          <Text style={styles.title}>{heading}</Text>
 
           {/* Method toggle */}
           <View style={styles.methodToggle}>
@@ -227,9 +220,8 @@ export default function OTPVerifyScreen({ navigation, route }) {
               onPress={() => switchMethod('phone')}
               activeOpacity={0.8}
             >
-              <Text style={styles.methodTabIcon}>📱</Text>
               <Text style={[styles.methodTabText, loginMethod === 'phone' && styles.methodTabTextActive]}>
-                Phone
+                Mobile
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -237,7 +229,6 @@ export default function OTPVerifyScreen({ navigation, route }) {
               onPress={() => switchMethod('email')}
               activeOpacity={0.8}
             >
-              <Text style={styles.methodTabIcon}>✉️</Text>
               <Text style={[styles.methodTabText, loginMethod === 'email' && styles.methodTabTextActive]}>
                 Email
               </Text>
@@ -251,13 +242,13 @@ export default function OTPVerifyScreen({ navigation, route }) {
                 We'll send a 6-digit verification code to your number.
               </Text>
 
+              <Text style={styles.fieldLabel}>MOBILE NUMBER</Text>
               <TouchableOpacity
                 style={styles.inputField}
                 onPress={() => phoneRef.current?.focus()}
                 activeOpacity={1}
               >
-                <Text style={styles.flag}>🇮🇳</Text>
-                <MonoText style={styles.countryCode}>{COUNTRY_CODE}</MonoText>
+                <Text style={styles.countryCode}>{COUNTRY_CODE}</Text>
                 <View style={styles.phSep} />
                 <TextInput
                   ref={phoneRef}
@@ -265,7 +256,7 @@ export default function OTPVerifyScreen({ navigation, route }) {
                   value={phone}
                   onChangeText={t => setPhone(t.replace(/[^0-9\s]/g, '').slice(0, 13))}
                   placeholder="98765 43210"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.goldText}
                   keyboardType="phone-pad"
                   returnKeyType="done"
                   onSubmitEditing={sendOTP}
@@ -273,10 +264,13 @@ export default function OTPVerifyScreen({ navigation, route }) {
                 />
               </TouchableOpacity>
 
+              <Text style={styles.helper}>No passwords. We send a 6-digit code to sign you in.</Text>
+
               <GradientButton
-                title={loading ? 'SENDING…' : 'SEND OTP'}
+                title={loading ? 'Sending…' : 'Send code'}
                 onPress={loading ? undefined : sendOTP}
-                style={loading ? styles.btnDisabled : undefined}
+                disabled={loading}
+                style={styles.cta}
               />
             </>
           )}
@@ -284,11 +278,11 @@ export default function OTPVerifyScreen({ navigation, route }) {
           {loginMethod === 'phone' && phase === 'otp' && (
             <>
               <Text style={styles.sub}>
-                We sent a 6-digit code to{'\n'}
+                Code sent to{' '}
                 <Text style={styles.subStrong}>{COUNTRY_CODE} {phone}</Text>
+                {' · '}
+                <Text style={styles.linkText} onPress={handleResend}>Change</Text>
               </Text>
-
-              <Text style={styles.enterLabel}>Enter the 6-digit OTP</Text>
 
               <TextInput
                 ref={otpRef}
@@ -297,29 +291,26 @@ export default function OTPVerifyScreen({ navigation, route }) {
                 onChangeText={t => setOtp(t.replace(/\D/g, '').slice(0, OTP_LENGTH))}
                 keyboardType="number-pad"
                 maxLength={OTP_LENGTH}
-                placeholder="· · · · · ·"
-                placeholderTextColor={colors.muted}
+                placeholder="······"
+                placeholderTextColor={colors.goldText}
                 autoFocus
               />
 
               {countdown > 0 ? (
                 <Text style={styles.resend}>
-                  Resend in{' '}
-                  <Text style={styles.resendLink}>0:{String(countdown).padStart(2, '0')}</Text>
+                  Resend in <Text style={styles.linkText}>0:{String(countdown).padStart(2, '0')}</Text>
                 </Text>
               ) : (
-                <TouchableOpacity onPress={handleResend}>
-                  <Text style={styles.resend}>
-                    Didn't get it?{' '}
-                    <Text style={styles.resendLink}>Resend OTP</Text>
-                  </Text>
-                </TouchableOpacity>
+                <Text style={styles.resend} onPress={handleResend}>
+                  Didn't get it? <Text style={styles.linkText}>Resend OTP</Text>
+                </Text>
               )}
 
               <GradientButton
-                title={loading ? 'VERIFYING…' : 'VERIFY OTP'}
+                title={loading ? 'Verifying…' : 'Verify'}
                 onPress={loading ? undefined : verifyOTP}
-                style={[{ marginTop: 8 }, loading ? styles.btnDisabled : null]}
+                disabled={loading}
+                style={styles.cta}
               />
             </>
           )}
@@ -337,14 +328,13 @@ export default function OTPVerifyScreen({ navigation, route }) {
                 onPress={() => emailRef.current?.focus()}
                 activeOpacity={1}
               >
-                <Text style={styles.inputIcon}>✉️</Text>
                 <TextInput
                   ref={emailRef}
                   style={styles.inputText}
                   value={email}
                   onChangeText={setEmail}
                   placeholder="you@example.com"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.goldText}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -360,30 +350,27 @@ export default function OTPVerifyScreen({ navigation, route }) {
                 onPress={() => passwordRef.current?.focus()}
                 activeOpacity={1}
               >
-                <Text style={styles.inputIcon}>🔒</Text>
                 <TextInput
                   ref={passwordRef}
                   style={styles.inputText}
                   value={password}
                   onChangeText={setPassword}
                   placeholder="min. 6 characters"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.goldText}
                   secureTextEntry={!showPassword}
                   returnKeyType="done"
                   onSubmitEditing={signInWithEmail}
                 />
-                <TouchableOpacity
-                  onPress={() => setShowPassword(v => !v)}
-                  style={styles.eyeBtn}
-                >
-                  <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁️'}</Text>
-                </TouchableOpacity>
+                <Text style={styles.eyeToggle} onPress={() => setShowPassword(v => !v)}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </Text>
               </TouchableOpacity>
 
               <GradientButton
-                title={loading ? 'SIGNING IN…' : 'SIGN IN'}
+                title={loading ? 'Signing in…' : 'Sign in'}
                 onPress={loading ? undefined : signInWithEmail}
-                style={loading ? styles.btnDisabled : undefined}
+                disabled={loading}
+                style={styles.cta}
               />
 
               <View style={styles.divider}>
@@ -397,7 +384,7 @@ export default function OTPVerifyScreen({ navigation, route }) {
                 onPress={loading ? undefined : createEmailAccount}
                 activeOpacity={0.8}
               >
-                <Text style={styles.outlineBtnText}>CREATE ACCOUNT</Text>
+                <Text style={styles.outlineBtnText}>Create account</Text>
               </TouchableOpacity>
             </>
           )}
@@ -413,115 +400,119 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   inner: {
-    padding: spacing.xxl,
-    paddingTop: spacing.xl,
+    padding: 28,
+    paddingTop: 56,
     paddingBottom: 40,
   },
-  title: {
-    fontSize: 40,
-    fontWeight: '700',
-    color: colors.white,
-    lineHeight: 46,
-    marginBottom: 10,
-  },
-  accent: { color: colors.rose },
-  sub: {
-    fontSize: 12,
-    color: colors.muted,
-    lineHeight: 18,
-    marginBottom: 24,
-  },
-  subStrong: {
-    color: colors.white,
+  eyebrow: {
+    fontFamily: typography.body,
+    marginTop: 22,
+    fontSize: 10.5,
     fontWeight: '600',
+    letterSpacing: 2.4,
+    textTransform: 'uppercase',
+    color: colors.gold,
   },
+  title: {
+    fontFamily: typography.display,
+    fontSize: 30,
+    fontWeight: '500',
+    color: colors.ink,
+    marginTop: 10,
+  },
+  sub: {
+    fontFamily: typography.body,
+    fontSize: 14,
+    color: 'rgba(32,33,30,0.5)',
+    lineHeight: 22,
+    marginTop: 6,
+  },
+  subStrong: { color: colors.ink, fontWeight: '600' },
+  linkText: { color: '#B4643E', fontWeight: '600' },
 
   // Method toggle
   methodToggle: {
     flexDirection: 'row',
-    backgroundColor: colors.bg3,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border2,
-    padding: 4,
-    marginBottom: 28,
-    gap: 4,
+    gap: 8,
+    marginTop: 24,
   },
   methodTab: {
     flex: 1,
-    flexDirection: 'row',
+    paddingVertical: 11,
+    borderRadius: 12,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    gap: 6,
+    borderWidth: 1.5,
+    borderColor: 'rgba(32,33,30,0.12)',
+    backgroundColor: colors.card,
   },
   methodTabActive: {
-    backgroundColor: colors.roseDim2,
-    borderWidth: 1,
-    borderColor: colors.border3,
+    backgroundColor: colors.dark,
+    borderColor: colors.dark,
   },
-  methodTabIcon: { fontSize: 14 },
   methodTabText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors.muted,
-    fontFamily: 'monospace',
+    fontFamily: typography.body,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: colors.ink,
   },
-  methodTabTextActive: { color: colors.rose2 },
+  methodTabTextActive: { color: colors.cream },
+
+  fieldLabel: {
+    fontFamily: typography.body,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.6,
+    color: 'rgba(32,33,30,0.55)',
+    marginTop: 26,
+  },
 
   // Shared input field
   inputField: {
-    backgroundColor: colors.bg3,
+    backgroundColor: colors.card,
     borderWidth: 1.5,
-    borderColor: colors.border2,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.lg,
+    borderColor: 'rgba(32,33,30,0.12)',
+    borderRadius: 13,
+    paddingHorizontal: 16,
     paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginBottom: 18,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
+    marginTop: 8,
   },
   inputText: {
+    fontFamily: typography.body,
     flex: 1,
-    fontSize: 14,
-    color: colors.white,
+    fontSize: 15,
+    color: colors.ink,
     padding: 0,
   },
-  inputIcon: {
-    fontSize: 16,
-    width: 22,
-    textAlign: 'center',
+  eyeToggle: {
+    fontFamily: typography.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.goldText,
   },
-  eyeBtn: { padding: 4 },
-  eyeIcon: { fontSize: 14 },
+  helper: {
+    fontFamily: typography.body,
+    fontSize: 12,
+    color: 'rgba(32,33,30,0.45)',
+    lineHeight: 19,
+    marginTop: 12,
+  },
 
   // Phone-specific
-  flag: { fontSize: 20 },
   countryCode: {
+    fontFamily: typography.body,
     fontSize: 14,
-    color: colors.rose,
+    color: colors.goldText,
     fontWeight: '700',
   },
   phSep: {
     width: 1,
     height: 20,
-    backgroundColor: colors.border2,
+    backgroundColor: 'rgba(32,33,30,0.12)',
   },
 
-  // Email-specific
-  fieldLabel: {
-    fontSize: 10,
-    color: colors.muted,
-    fontFamily: 'monospace',
-    letterSpacing: 2,
-    marginBottom: 8,
-  },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -531,54 +522,52 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors.border2,
+    backgroundColor: 'rgba(32,33,30,0.12)',
   },
   dividerLabel: {
+    fontFamily: typography.body,
     fontSize: 10,
-    color: colors.muted,
-    fontFamily: 'monospace',
+    color: 'rgba(32,33,30,0.4)',
     letterSpacing: 2,
   },
   outlineBtn: {
     borderWidth: 1.5,
-    borderColor: colors.border3,
-    borderRadius: radius.lg,
+    borderColor: 'rgba(32,33,30,0.18)',
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
   },
   outlineBtnText: {
-    color: colors.rose2,
+    fontFamily: typography.body,
+    color: colors.ink,
     fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 2,
   },
 
   // OTP
-  enterLabel: {
-    fontSize: 11,
-    color: colors.muted,
-    marginTop: 12,
-    marginBottom: 14,
-  },
   otpInput: {
-    backgroundColor: colors.bg3,
+    fontFamily: typography.body,
+    marginTop: 20,
+    backgroundColor: colors.card,
     borderWidth: 1.5,
-    borderColor: colors.rose,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.lg,
+    borderColor: 'rgba(32,33,30,0.12)',
+    borderRadius: 14,
     paddingVertical: 14,
-    fontSize: 22,
-    color: colors.white,
+    fontSize: 26,
+    fontWeight: '600',
+    color: colors.ink,
     textAlign: 'center',
-    letterSpacing: 10,
-    marginBottom: 20,
+    letterSpacing: 14,
+    width: 190,
+    alignSelf: 'center',
   },
   resend: {
+    fontFamily: typography.body,
     textAlign: 'center',
     fontSize: 12,
-    color: colors.muted,
-    marginBottom: 20,
+    color: 'rgba(32,33,30,0.45)',
+    marginTop: 10,
   },
-  resendLink: { color: colors.rose },
-  btnDisabled: { opacity: 0.6 },
+
+  cta: { marginTop: 24 },
 });

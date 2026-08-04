@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
 } from 'react-native';
-import { colors, spacing, radius } from '../../theme';
+import { colors, typography } from '../../theme';
 import {
-  BackButton, GradientButton, MonoText, FakeStatusBar,
+  BackButton, GradientButton, StepDots, CloseIcon,
 } from '../../components/common';
 
 const INITIAL_QUESTIONS = [
@@ -24,50 +24,44 @@ const INITIAL_QUESTIONS = [
 ];
 
 function QuestionCard({ q, index, onSetCorrect, onDeleteQuestion }) {
-  const letters = ['A', 'B', 'C', 'D'];
   const isEmpty = !q.text;
 
   return (
     <View style={styles.qCard}>
       <View style={styles.qCardHeader}>
-        <MonoText style={styles.qNum}>Q {String(index + 1).padStart(2, '0')}</MonoText>
-        <TouchableOpacity onPress={() => onDeleteQuestion(index)}>
-          <Text style={styles.qDel}>🗑</Text>
+        <Text style={styles.qNum}>QUESTION {String(index + 1).padStart(2, '0')}</Text>
+        <TouchableOpacity onPress={() => onDeleteQuestion(index)} hitSlop={8}>
+          <CloseIcon size={11} color="rgba(32,33,30,0.45)" />
         </TouchableOpacity>
       </View>
 
       {/* Question text */}
-      <View style={[styles.qInput, isEmpty && styles.qInputEmpty]}>
+      <View style={styles.qInput}>
         <Text style={isEmpty ? styles.qPlaceholder : styles.qText}>
-          {isEmpty ? 'Type your question here...' : q.text}
+          {isEmpty ? 'Type your question here…' : q.text}
         </Text>
       </View>
 
-      <MonoText style={styles.optsLabel}>Options — tap ✓ to mark correct</MonoText>
+      <View style={styles.optList}>
+        {q.options.map((opt, i) => (
+          <TouchableOpacity
+            key={i}
+            style={styles.optRow}
+            onPress={() => onSetCorrect(index, i)}
+          >
+            <View style={[styles.optDot, q.correct === i && styles.optDotSel]}>
+              {q.correct === i && <View style={styles.optDotFill} />}
+            </View>
+            <Text style={[styles.optText, isEmpty && styles.optTextEmpty]}>
+              {opt}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
-      {q.options.map((opt, i) => (
-        <TouchableOpacity
-          key={i}
-          style={[styles.optRow, q.correct === i && styles.optRowCorrect]}
-          onPress={() => onSetCorrect(index, i)}
-        >
-          <View style={[styles.optLetter, q.correct === i && styles.optLetterCorrect]}>
-            <MonoText style={[styles.optLetterText, q.correct === i && styles.optLetterTextCorrect]}>
-              {letters[i]}
-            </MonoText>
-          </View>
-          <Text style={[styles.optText, isEmpty && styles.optTextEmpty]}>
-            {opt}
-          </Text>
-          {q.correct === i && (
-            <Text style={styles.correctTick}>✓</Text>
-          )}
-        </TouchableOpacity>
-      ))}
-
-      <MonoText style={styles.optHint}>
-        {q.correct !== null ? '✓ = Correct answer' : 'Tap an option to mark as correct'}
-      </MonoText>
+      <Text style={styles.optHint}>
+        2 to 4 options. Tap the dot beside the right answer — only you can see it.
+      </Text>
     </View>
   );
 }
@@ -96,20 +90,18 @@ export default function CreateGroupStep2({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <FakeStatusBar />
       <ScrollView contentContainerStyle={styles.inner} bounces={false}>
-        <BackButton onPress={() => navigation?.goBack()} />
-
-        {/* Step progress */}
-        <View style={styles.steps}>
-          <View style={[styles.step, styles.stepDone]} />
-          <View style={[styles.step, styles.stepActive]} />
-          <View style={[styles.step, styles.stepIdle]} />
-          <View style={[styles.step, styles.stepIdle]} />
+        <View style={styles.header}>
+          <BackButton onPress={() => navigation?.goBack()} />
+          <StepDots count={4} activeIndex={1} style={styles.stepDots} />
+          <Text style={styles.stepCount}>2 / 4</Text>
         </View>
 
-        <Text style={styles.title}>Quiz{'\n'}<Text style={styles.accent}>Builder.</Text></Text>
-        <Text style={styles.sub}>Step 2 of 4 — Add 8 questions. Mark one correct answer each.</Text>
+        <Text style={styles.eyebrow}>Premier League Nerds</Text>
+        <Text style={styles.title}>Write the quiz.</Text>
+        <Text style={styles.sub}>
+          Personal taste, not trivia. For each question, mark the one answer you're looking for.
+        </Text>
 
         {questions.map((q, i) => (
           <QuestionCard key={q.id} q={q} index={i} onSetCorrect={setCorrect} onDeleteQuestion={deleteQuestion} />
@@ -117,11 +109,11 @@ export default function CreateGroupStep2({ navigation }) {
 
         {/* Add question CTA */}
         <TouchableOpacity style={styles.addBtn} onPress={addQuestion}>
-          <MonoText style={styles.addBtnText}>＋ ADD QUESTION ({questions.length}/8)</MonoText>
+          <Text style={styles.addBtnText}>+ Add question · {questions.length} of 8</Text>
         </TouchableOpacity>
 
         <GradientButton
-          title="NEXT: REVIEW →"
+          title="Open the circle"
           onPress={() => navigation?.goBack()}
           style={{ marginBottom: 32 }}
         />
@@ -132,23 +124,26 @@ export default function CreateGroupStep2({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  inner: { padding: spacing.xxl, paddingTop: spacing.xxxl },
-  steps: { flexDirection: 'row', gap: 5, marginBottom: 24 },
-  step: { flex: 1, height: 3, borderRadius: 2 },
-  stepDone:   { backgroundColor: colors.rose },
-  stepActive: { backgroundColor: colors.rose2, shadowColor: colors.rose, shadowOffset:{width:0,height:0}, shadowOpacity:0.4, shadowRadius:5, elevation:3 },
-  stepIdle:   { backgroundColor: colors.bg4 },
-  title: { fontSize: 38, fontWeight: '700', color: colors.white, marginBottom: 4 },
-  accent: { color: colors.rose },
-  sub: { fontSize: 12, color: colors.muted, marginBottom: 24 },
+  inner: { padding: 28, paddingTop: 56, paddingBottom: 30 },
+
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 36 },
+  stepDots: { flex: 1 },
+  stepCount: { fontFamily: typography.body, fontSize: 12, fontWeight: '600', color: 'rgba(32,33,30,0.45)' },
+
+  eyebrow: {
+    fontFamily: typography.body,
+    fontSize: 10.5, fontWeight: '600', letterSpacing: 2.4,
+    textTransform: 'uppercase', color: colors.gold, marginTop: 30,
+  },
+  title: { fontFamily: typography.display, fontSize: 26, fontWeight: '500', color: colors.ink, marginTop: 6 },
+  sub: { fontFamily: typography.body, fontSize: 13, color: 'rgba(32,33,30,0.5)', lineHeight: 20, marginTop: 6, marginBottom: 20 },
 
   qCard: {
-    backgroundColor: colors.bg3,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    backgroundColor: colors.card,
     borderRadius: 16,
-    padding: 14,
+    padding: 16,
     marginBottom: 12,
+    shadowColor: '#20211E', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 1,
   },
   qCardHeader: {
     flexDirection: 'row',
@@ -156,75 +151,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  qNum: { fontSize: 10, color: colors.rose, letterSpacing: 1 },
-  qDel: { fontSize: 12, color: colors.muted },
+  qNum: { fontFamily: typography.body, fontSize: 10, fontWeight: '600', letterSpacing: 1.2, color: colors.gold },
   qInput: {
-    backgroundColor: colors.bg2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 10,
+    backgroundColor: colors.bg,
+    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.1)',
+    borderRadius: 11,
+    paddingHorizontal: 14, paddingVertical: 11,
+    marginBottom: 12,
   },
-  qInputEmpty: {},
-  qText: { fontSize: 12, color: colors.white },
-  qPlaceholder: { fontSize: 12, color: colors.muted2 },
-  optsLabel: {
-    fontSize: 9,
-    letterSpacing: 2,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    marginBottom: 7,
-  },
+  qText: { fontFamily: typography.body, fontSize: 14, color: colors.ink },
+  qPlaceholder: { fontFamily: typography.body, fontSize: 14, color: 'rgba(32,33,30,0.35)' },
+
+  optList: { gap: 8 },
   optRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.bg2,
-    borderRadius: 10,
-    padding: 8,
-    paddingHorizontal: 10,
-    marginBottom: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 10,
   },
-  optRowCorrect: {
-    borderColor: colors.rose,
-    backgroundColor: colors.roseDim,
-  },
-  optLetter: {
-    width: 22, height: 22, borderRadius: 7,
-    backgroundColor: colors.bg4,
+  optDot: {
+    width: 24, height: 24, borderRadius: 12,
+    borderWidth: 2, borderColor: 'rgba(32,33,30,0.2)',
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.border,
     flexShrink: 0,
   },
-  optLetterCorrect: {
-    backgroundColor: colors.rose,
-    borderColor: colors.rose,
-  },
-  optLetterText: { fontSize: 10, color: colors.muted },
-  optLetterTextCorrect: { color: colors.black },
-  optText: { flex: 1, fontSize: 12, color: colors.white },
-  optTextEmpty: { color: colors.muted2 },
-  correctTick: { color: colors.rose, fontSize: 14 },
-  optHint: {
-    fontSize: 10, color: colors.muted2,
-    textAlign: 'right', marginTop: -3, marginBottom: 0,
-  },
+  optDotSel: { borderColor: colors.gold },
+  optDotFill: { width: 11, height: 11, borderRadius: 5.5, backgroundColor: colors.gold },
+  optText: { fontFamily: typography.body, flex: 1, fontSize: 13.5, color: colors.ink },
+  optTextEmpty: { color: 'rgba(32,33,30,0.35)' },
+
+  optHint: { fontFamily: typography.body, fontSize: 11, color: 'rgba(32,33,30,0.4)', marginTop: 8 },
 
   addBtn: {
     width: '100%',
-    paddingVertical: 13,
-    borderRadius: 14,
-    backgroundColor: colors.roseDim,
+    paddingVertical: 12,
+    borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: colors.border2,
+    borderColor: 'rgba(32,33,30,0.2)',
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
   },
-  addBtnText: { fontSize: 11, letterSpacing: 1, color: colors.rose },
+  addBtnText: { fontFamily: typography.body, fontSize: 12.5, fontWeight: '600', color: 'rgba(32,33,30,0.55)' },
 });

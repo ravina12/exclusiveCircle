@@ -5,40 +5,26 @@ import {
   Image, ActivityIndicator, ActionSheetIOS, Platform,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { colors, avatarGradients } from '../../theme';
-import { MonoText, AvatarBox } from '../../components/common';
+import { colors, typography } from '../../theme';
+import { AvatarBox, SettingsRow } from '../../components/common';
 import { clearTokens } from '../../services/authStorage';
 import { authStore, getProfile, updateProfile } from '../../services/api';
 import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
 
 const MY_GROUPS = [
-  { id: '1', emoji: '⚽', colors: avatarGradients.g1, active: true },
-  { id: '2', emoji: '🎬', colors: avatarGradients.g2 },
-  { id: '3', emoji: '🎮', colors: avatarGradients.g3 },
-  { id: '4', emoji: '📚', colors: avatarGradients.g4 },
-  { id: '5', emoji: '🎵', colors: avatarGradients.g5 },
+  { id: '1', g: 0 },
+  { id: '2', g: 1 },
+  { id: '3', g: 2 },
+  { id: '4', g: 3 },
+  { id: '5', g: 4 },
 ];
 
 const SETTINGS = [
-  { icon: '✏', label: 'Edit Profile' },
-  { icon: '🔔', label: 'Notifications' },
-  { icon: '🔒', label: 'Privacy' },
-  { icon: '🚪', label: 'Log Out', danger: true },
+  { label: 'Edit profile', sub: 'Name, bio, photo, interests' },
+  { label: 'Notifications', sub: 'Challenges, messages, votes' },
+  { label: 'Privacy', sub: 'What people can see' },
+  { label: 'Log out', danger: true },
 ];
-
-function SettingRow({ item, onPress }) {
-  return (
-    <TouchableOpacity style={styles.settingRow} activeOpacity={0.7} onPress={onPress}>
-      <View style={[styles.settingIcon, item.danger && styles.settingIconDanger]}>
-        <Text style={{ fontSize: 14 }}>{item.icon}</Text>
-      </View>
-      <Text style={[styles.settingLabel, item.danger && styles.settingLabelDanger]}>
-        {item.label}
-      </Text>
-      <Text style={[styles.settingArr, item.danger && { color: colors.rose }]}>›</Text>
-    </TouchableOpacity>
-  );
-}
 
 export default function ProfileScreen({ navigation }) {
   const [profile, setProfile]   = useState(null);
@@ -101,8 +87,8 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const handleSettingPress = (label) => {
-    if (label === 'Log Out') { handleLogout(); return; }
-    if (label === 'Edit Profile') {
+    if (label === 'Log out') { handleLogout(); return; }
+    if (label === 'Edit profile') {
       navigation?.navigate('EditProfile', { profile });
     }
   };
@@ -110,99 +96,86 @@ export default function ProfileScreen({ navigation }) {
   const avatarUrl = profile?.profilePhoto ?? null;
   const displayName = profile?.displayName ?? '—';
   const bio = profile?.bio ?? '';
+  const age = profile?.age;
 
   return (
     <View style={styles.container}>
-      <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+      <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
-        {/* Cover */}
-        <View style={styles.cover}>
-          <View style={styles.coverLines} />
-          <View style={styles.coverGlow} />
-          <TouchableOpacity style={styles.avatarWrap} onPress={handleAvatarPress} activeOpacity={0.8}>
+        {/* Avatar + stats */}
+        <View style={styles.topRow}>
+          <TouchableOpacity onPress={handleAvatarPress} activeOpacity={0.85}>
             <View style={styles.avatar}>
               {uploading ? (
-                <ActivityIndicator color={colors.white} />
+                <ActivityIndicator color={colors.cream} />
               ) : avatarUrl ? (
                 <Image
-                  source={{ uri: getOptimisedUrl(avatarUrl, 136, 136) }}
+                  source={{ uri: getOptimisedUrl(avatarUrl, 168, 168) }}
                   style={styles.avatarImage}
                 />
               ) : (
-                <Text style={{ fontSize: 30 }}>🧑</Text>
+                <AvatarBox gradientIndex={0} size={84} circular style={StyleSheet.absoluteFill} />
               )}
             </View>
-            <View style={styles.avatarEdit}>
-              <Text style={{ fontSize: 10, color: colors.white }}>✏</Text>
-            </View>
           </TouchableOpacity>
-        </View>
 
-        {/* Identity */}
-        <View style={styles.section}>
-          {loading ? (
-            <ActivityIndicator color={colors.rose} style={{ marginTop: 16 }} />
-          ) : (
-            <>
-              <Text style={styles.name}>{displayName.toUpperCase()}</Text>
-              {!!bio && <Text style={styles.bio}>{bio}</Text>}
-            </>
-          )}
-        </View>
-
-        {/* AP Card */}
-        <View style={styles.apCard}>
-          <View style={styles.apInner}>
-            <View>
-              <MonoText style={styles.apLabel}>Activity Points</MonoText>
-              <Text style={styles.apNum}>
-                <Text style={styles.apAccent}>🏅 </Text>35 AP
-              </Text>
-              <Text style={styles.apSub}>Captures won: 7</Text>
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{MY_GROUPS.length}</Text>
+              <Text style={styles.statLabel}>Circles</Text>
             </View>
-            <View style={styles.apBadge}>
-              <MonoText style={styles.apBadgeText}>TOP 10%</MonoText>
+            <View style={styles.stat}>
+              <Text style={[styles.statValue, styles.statValueGold]}>35</Text>
+              <Text style={styles.statLabel}>AP</Text>
+            </View>
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>7</Text>
+              <Text style={styles.statLabel}>Captures</Text>
             </View>
           </View>
         </View>
 
-        {/* My Circles */}
-        <View style={styles.sectionHeader}>
-          <MonoText style={styles.sectionLabel}>My Circles</MonoText>
-          <Text style={styles.sectionAction}>See all</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.groupsRow}>
+        {loading ? (
+          <ActivityIndicator color={colors.gold} style={{ marginTop: 20 }} />
+        ) : (
+          <>
+            <View style={styles.nameRow}>
+              <Text style={styles.name}>{displayName}</Text>
+              {!!age && <Text style={styles.age}>{age}</Text>}
+            </View>
+            {!!bio && <Text style={styles.bio}>{bio}</Text>}
+          </>
+        )}
+
+        <TouchableOpacity
+          style={styles.editBtn}
+          onPress={() => navigation?.navigate('EditProfile', { profile })}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.editBtnText}>Edit profile</Text>
+        </TouchableOpacity>
+
+        {/* My circles */}
+        <Text style={styles.sectionLabel}>Your circles</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupsRow}>
           {MY_GROUPS.map(g => (
-            <TouchableOpacity
-              key={g.id}
-              style={[styles.groupBubble, g.active && styles.groupBubbleActive]}
-            >
-              <AvatarBox
-                emoji={g.emoji}
-                size={50}
-                borderRadius={14}
-                colors={g.colors}
-              />
-            </TouchableOpacity>
+            <AvatarBox key={g.id} gradientIndex={g.g} size={50} borderRadius={14} />
           ))}
         </ScrollView>
 
         {/* Settings */}
-        <View style={styles.sectionHeader}>
-          <MonoText style={styles.sectionLabel}>Settings</MonoText>
-        </View>
-        <View style={styles.settingsList}>
+        <Text style={[styles.sectionLabel, { marginTop: 26 }]}>Settings</Text>
+        <View style={styles.settingsCard}>
           {SETTINGS.map(s => (
-            <SettingRow
+            <SettingsRow
               key={s.label}
-              item={s}
+              label={s.label}
+              sub={s.sub}
+              danger={s.danger}
               onPress={() => handleSettingPress(s.label)}
             />
           ))}
         </View>
-
-        <View style={{ height: 20 }} />
       </ScrollView>
     </View>
   );
@@ -210,105 +183,53 @@ export default function ProfileScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
+  scroll: { paddingHorizontal: 22, paddingTop: 64, paddingBottom: 40 },
 
-  cover: {
-    height: 140,
-    backgroundColor: '#1a0515',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  coverLines: {
-    position: 'absolute',
-    inset: 0,
-    top: 0, left: 0, right: 0, bottom: 0,
-    opacity: 0.3,
-  },
-  coverGlow: {
-    position: 'absolute',
-    top: -60, right: -60,
-    width: 220, height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(212,83,126,0.2)',
-  },
-  avatarWrap: {
-    position: 'absolute',
-    bottom: -30,
-    left: 22,
-  },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   avatar: {
-    width: 68, height: 68, borderRadius: 22,
-    backgroundColor: colors.rose,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: colors.bg,
+    width: 84, height: 84, borderRadius: 42,
+    overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.card,
+    shadowColor: '#20211E', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.14, shadowRadius: 18, elevation: 3,
+  },
+  avatarImage: { width: '100%', height: '100%' },
+
+  statsRow: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
+  stat: { alignItems: 'center' },
+  statValue: { fontFamily: typography.display, fontSize: 22, fontWeight: '500', color: colors.ink },
+  statValueGold: { color: colors.gold },
+  statLabel: {
+    fontFamily: typography.body, fontSize: 10.5, fontWeight: '600',
+    letterSpacing: 1, textTransform: 'uppercase', color: 'rgba(32,33,30,0.45)', marginTop: 2,
+  },
+
+  nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 16 },
+  name: { fontFamily: typography.body, fontSize: 19, fontWeight: '600', color: colors.ink },
+  age: { fontFamily: typography.body, fontSize: 15, color: 'rgba(32,33,30,0.45)' },
+  bio: { fontFamily: typography.body, fontSize: 13.5, color: 'rgba(32,33,30,0.55)', marginTop: 4 },
+
+  editBtn: {
+    marginTop: 14,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(32,33,30,0.15)',
+    alignItems: 'center',
+  },
+  editBtnText: { fontFamily: typography.body, fontSize: 13, fontWeight: '600', color: colors.ink },
+
+  sectionLabel: {
+    fontFamily: typography.body,
+    fontSize: 11, fontWeight: '600', letterSpacing: 1.6,
+    textTransform: 'uppercase', color: 'rgba(32,33,30,0.5)',
+    marginTop: 24, marginBottom: 10,
+  },
+  groupsRow: { gap: 10 },
+
+  settingsCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
     overflow: 'hidden',
+    shadowColor: '#20211E', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 10, elevation: 1,
   },
-  avatarImage: { width: '100%', height: '100%', borderRadius: 19 },
-  avatarEdit: {
-    position: 'absolute', bottom: 0, right: 0,
-    width: 20, height: 20, borderRadius: 6,
-    backgroundColor: colors.rose,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: colors.bg,
-  },
-
-  section: {
-    paddingHorizontal: 22,
-    paddingTop: 42,
-    paddingBottom: 16,
-    minHeight: 80,
-  },
-  name: {
-    fontSize: 30, fontWeight: '700', color: colors.white, letterSpacing: 1,
-  },
-  bio: {
-    fontSize: 12, color: colors.muted, marginTop: 10, lineHeight: 19,
-  },
-
-  apCard: {
-    marginHorizontal: 18, marginBottom: 14,
-    backgroundColor: colors.bg2,
-    borderRadius: 18, borderWidth: 1, borderColor: colors.border2,
-    padding: 16, overflow: 'hidden',
-  },
-  apInner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  apLabel: { fontSize: 9, letterSpacing: 2, color: colors.muted, textTransform: 'uppercase' },
-  apNum: { fontSize: 48, fontWeight: '700', color: colors.white, lineHeight: 52 },
-  apAccent: { color: colors.rose },
-  apSub: { fontSize: 11, color: colors.muted, marginTop: 2 },
-  apBadge: {
-    backgroundColor: colors.rose, borderRadius: 10,
-    paddingHorizontal: 14, paddingVertical: 6,
-  },
-  apBadgeText: { fontSize: 10, color: colors.black, fontWeight: '700', letterSpacing: 1 },
-
-  sectionHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 18, marginBottom: 10,
-  },
-  sectionLabel: { fontSize: 9, letterSpacing: 2, color: colors.muted, textTransform: 'uppercase' },
-  sectionAction: { fontSize: 11, color: colors.rose },
-
-  groupsRow: { paddingHorizontal: 18, gap: 10, paddingBottom: 16 },
-  groupBubble: { borderRadius: 14, borderWidth: 1.5, borderColor: colors.border },
-  groupBubbleActive: {
-    borderColor: colors.rose,
-    shadowColor: colors.rose, shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3, shadowRadius: 8, elevation: 4,
-  },
-
-  settingsList: { paddingHorizontal: 18, gap: 2 },
-  settingRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    padding: 12, backgroundColor: colors.bg2,
-    borderRadius: 12, marginBottom: 2,
-  },
-  settingIcon: {
-    width: 32, height: 32, borderRadius: 9,
-    backgroundColor: colors.bg4,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  settingIconDanger: { backgroundColor: colors.roseDim },
-  settingLabel: { flex: 1, fontSize: 13, color: colors.white },
-  settingLabelDanger: { color: colors.rose },
-  settingArr: { fontSize: 14, color: colors.muted2 },
 });

@@ -1,46 +1,80 @@
-// src/components/common/index.js
-// Shared primitive components used across all screens
-
+// ─── Exclusive Circle · shared UI primitives ──────────────────────────────
 import React from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet,
-  ActivityIndicator,
+  View, Text, TouchableOpacity, StyleSheet, TextInput,
 } from 'react-native';
-import { colors, spacing, radius } from '../../theme';
+import LinearGradient from 'react-native-linear-gradient';
+import {
+  colors, spacing, radius, typography, border, shadow, avatarGradients,
+} from '../../theme';
+import { BackIcon, ChevronRightIcon } from './icons';
 
-// ─── GradientButton ──────────────────────────────────────────────────────────
-// Simulates the rose gradient CTA button (LinearGradient swap-in ready)
-export function GradientButton({ title, onPress, style, textStyle }) {
+export * from './icons';
+
+// ─── Text primitives ──────────────────────────────────────────────────────
+export function MonoText({ children, style }) {
+  return <Text style={[styles.body, style]}>{children}</Text>;
+}
+
+// Small gold uppercase eyebrow label (e.g. "EXPLORE", "YOUR CIRCLES")
+export function SectionLabel({ children, style }) {
+  return <Text style={[styles.eyebrow, style]}>{children}</Text>;
+}
+export const SectionEyebrow = SectionLabel;
+
+export function FieldLabel({ children, style }) {
+  return <Text style={[styles.fieldLabel, style]}>{children}</Text>;
+}
+
+// ─── Buttons ───────────────────────────────────────────────────────────────
+// Flat gold pill CTA. Kept the historic export name `GradientButton` so every
+// screen's import keeps working even though the design uses a flat fill.
+export function GradientButton({ title, onPress, style, textStyle, disabled }) {
+  return (
+    <TouchableOpacity
+      onPress={disabled ? undefined : onPress}
+      activeOpacity={0.85}
+      style={[styles.primaryBtn, disabled && styles.primaryBtnDisabled, style]}
+    >
+      <Text style={[styles.primaryBtnText, textStyle]}>{title}</Text>
+    </TouchableOpacity>
+  );
+}
+export const PrimaryButton = GradientButton;
+
+export function OutlineButton({ title, onPress, style, textStyle, tone = 'ink' }) {
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.85}
-      style={[styles.gradBtn, style]}
+      activeOpacity={0.8}
+      style={[styles.outlineBtn, tone === 'clay' && styles.outlineBtnClay, style]}
     >
-      <Text style={[styles.gradBtnText, textStyle]}>{title}</Text>
+      <Text style={[styles.outlineBtnText, tone === 'clay' && styles.outlineBtnTextClay, textStyle]}>
+        {title}
+      </Text>
     </TouchableOpacity>
   );
 }
 
-// ─── MonoText ─────────────────────────────────────────────────────────────────
-export function MonoText({ children, style }) {
-  return <Text style={[styles.mono, style]}>{children}</Text>;
+// ─── Pill / chip ────────────────────────────────────────────────────────────
+export function Pill({ label, selected, onPress, style, textStyle }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.75}
+      style={[styles.pill, selected && styles.pillSelected, style]}
+    >
+      <Text style={[styles.pillText, selected && styles.pillTextSelected, textStyle]}>
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
 }
 
-// ─── SectionLabel ─────────────────────────────────────────────────────────────
-export function SectionLabel({ children, style }) {
-  return <MonoText style={[styles.sectionLabel, style]}>{children}</MonoText>;
-}
-
-// ─── FieldLabel ───────────────────────────────────────────────────────────────
-export function FieldLabel({ children }) {
-  return <MonoText style={styles.fieldLabel}>{children}</MonoText>;
-}
-
-// ─── FieldBox ─────────────────────────────────────────────────────────────────
+// ─── Field box (kept for CreateGroupStep1's static display fields) ─────────
 export function FieldBox({ children, active, style }) {
   return (
-    <View style={[styles.fieldBox, active && styles.fieldBoxActive, style]}>
+    <View style={[styles.fieldBox, style]}>
       {typeof children === 'string'
         ? <Text style={styles.fieldBoxText}>{children}</Text>
         : children}
@@ -48,224 +82,235 @@ export function FieldBox({ children, active, style }) {
   );
 }
 
-// ─── BackButton ───────────────────────────────────────────────────────────────
-export function BackButton({ onPress }) {
+// ─── Text inputs ─────────────────────────────────────────────────────────
+export function TextField({ style, inputStyle, ...props }) {
   return (
-    <TouchableOpacity onPress={onPress} style={styles.backBtn}>
-      <Text style={styles.backBtnText}>←</Text>
-    </TouchableOpacity>
+    <View style={[styles.inputWrap, style]}>
+      <TextInput
+        placeholderTextColor={colors.goldText}
+        style={[styles.input, inputStyle]}
+        {...props}
+      />
+    </View>
   );
 }
 
-// ─── IconButton ───────────────────────────────────────────────────────────────
+export function TextAreaField({ style, inputStyle, rows = 3, ...props }) {
+  return (
+    <View style={[styles.inputWrap, styles.inputWrapTall, style]}>
+      <TextInput
+        placeholderTextColor={colors.goldText}
+        style={[styles.input, styles.inputMulti, inputStyle]}
+        multiline
+        numberOfLines={rows}
+        textAlignVertical="top"
+        {...props}
+      />
+    </View>
+  );
+}
+
+// ─── Card ───────────────────────────────────────────────────────────────────
+export function Card({ children, style }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+// ─── Avatar (warm gradient placeholder, no photo) ──────────────────────────
+export function AvatarBox({ size = 50, borderRadius = 16, gradientIndex = 0, style, circular }) {
+  const g = avatarGradients[gradientIndex % avatarGradients.length];
+  return (
+    <LinearGradient
+      colors={g}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[
+        { width: size, height: size, borderRadius: circular ? size / 2 : borderRadius },
+        style,
+      ]}
+    />
+  );
+}
+export const Avatar = AvatarBox;
+
+// ─── Buttons: circular icon / back ─────────────────────────────────────────
+export function BackButton({ onPress, dark, style }) {
+  return (
+    <TouchableOpacity onPress={onPress} style={[styles.backCircle, dark && styles.backCircleDark, style]}>
+      <BackIcon color={dark ? colors.cream : colors.ink} />
+    </TouchableOpacity>
+  );
+}
+export const BackCircleButton = BackButton;
+
 export function IconButton({ icon, badge, onPress, style }) {
   return (
     <TouchableOpacity onPress={onPress} style={[styles.iconBtn, style]}>
-      <Text style={{ fontSize: 16 }}>{icon}</Text>
+      {icon}
       {badge != null && (
         <View style={styles.badge}>
-          <MonoText style={styles.badgeText}>{badge}</MonoText>
+          <Text style={styles.badgeText}>{badge}</Text>
         </View>
       )}
     </TouchableOpacity>
   );
 }
 
-// ─── AvatarBox ────────────────────────────────────────────────────────────────
-export function AvatarBox({ emoji, size = 50, borderRadius = 16, colors: bgColors, bordered, style }) {
-  const bg = bgColors ? bgColors[0] : colors.bg3;
+// ─── Settings row ───────────────────────────────────────────────────────────
+export function SettingsRow({ label, sub, onPress, danger, style }) {
   return (
-    <View style={[
-      styles.avatarBox,
-      { width: size, height: size, borderRadius, backgroundColor: bg },
-      bordered && styles.avatarBordered,
-      style,
-    ]}>
-      <Text style={{ fontSize: size * 0.44 }}>{emoji}</Text>
-    </View>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={[styles.settingsRow, style]}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.settingsLabel, danger && styles.settingsLabelDanger]}>{label}</Text>
+        {!!sub && <Text style={styles.settingsSub}>{sub}</Text>}
+      </View>
+      <ChevronRightIcon color={danger ? 'rgba(180,100,62,0.5)' : undefined} />
+    </TouchableOpacity>
   );
 }
 
-// ─── TabBar ───────────────────────────────────────────────────────────────────
-export function TabBar({ active, onPress }) {
-  const tabs = [
-    { key: 'Chats',   icon: '💬' },
-    { key: 'Explore', icon: '🔍' },
-    { key: 'Profile', icon: '👤' },
-  ];
+// ─── Step / progress dots (segmented bar used across setup + create flows) ─
+export function StepDots({ count, activeIndex, style }) {
   return (
-    <View style={styles.tabBar}>
-      {tabs.map(t => (
-        <TouchableOpacity
-          key={t.key}
-          style={styles.tab}
-          onPress={() => onPress?.(t.key)}
-        >
-          <Text style={styles.tabIcon}>{t.icon}</Text>
-          <MonoText style={[styles.tabLabel, active === t.key && styles.tabLabelActive]}>
-            {t.key.toUpperCase()}
-          </MonoText>
-        </TouchableOpacity>
+    <View style={[styles.stepDotsRow, style]}>
+      {Array.from({ length: count }).map((_, i) => (
+        <View
+          key={i}
+          style={[
+            styles.stepSeg,
+            i < activeIndex && styles.stepSegDone,
+            i === activeIndex && styles.stepSegActive,
+          ]}
+        />
       ))}
     </View>
   );
 }
 
-// ─── StatusBar row ────────────────────────────────────────────────────────────
+// Retired — design assumes the real OS status bar + safe-area padding.
+// Kept as a no-op so any stray import doesn't break the build.
 export function FakeStatusBar() {
-  return (
-    <View style={styles.statusBar}>
-      <MonoText style={styles.statusText}>9:41</MonoText>
-      <MonoText style={styles.statusText}>●●●</MonoText>
-    </View>
-  );
+  return null;
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+// ─── Styles ───────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  gradBtn: {
-    backgroundColor: colors.rose,
-    borderRadius: radius.lg,
-    paddingVertical: 15,
-    alignItems: 'center',
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  gradBtnText: {
-    color: colors.black,
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: 2,
-  },
-  mono: {
-    fontFamily: 'monospace',
-  },
-  sectionLabel: {
-    fontSize: 9,
-    letterSpacing: 2,
-    color: colors.muted,
+  body: { fontFamily: typography.body, color: colors.ink },
+  eyebrow: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 2.4,
     textTransform: 'uppercase',
+    color: colors.gold,
   },
   fieldLabel: {
-    fontSize: 10,
-    letterSpacing: 2,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    marginBottom: 6,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.6,
+    color: 'rgba(32,33,30,0.55)',
+    marginBottom: 8,
   },
-  fieldBox: {
-    backgroundColor: colors.bg3,
+
+  primaryBtn: {
+    backgroundColor: colors.gold,
+    borderRadius: radius.lg,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  primaryBtnDisabled: { opacity: 0.5 },
+  primaryBtnText: {
+    fontFamily: typography.body,
+    color: colors.dark,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+
+  outlineBtn: {
     borderWidth: 1.5,
-    borderColor: colors.border2,
+    borderColor: border.strong,
+    borderRadius: radius.lg,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  outlineBtnClay: { borderColor: 'rgba(180,100,62,0.4)' },
+  outlineBtnText: { fontFamily: typography.body, fontSize: 14.5, fontWeight: '600', color: colors.ink },
+  outlineBtnTextClay: { color: colors.clay },
+
+  pill: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: border.medium,
+    backgroundColor: colors.card,
+  },
+  pillSelected: {
+    backgroundColor: colors.dark,
+    borderColor: colors.dark,
+  },
+  pillText: { fontFamily: typography.body, fontSize: 13.5, fontWeight: '500', color: colors.ink },
+  pillTextSelected: { color: colors.cream },
+
+  fieldBox: {
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: border.medium,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 13,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  fieldBoxActive: {
-    borderColor: colors.rose,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+  fieldBoxText: { fontFamily: typography.body, color: colors.ink, fontSize: 15 },
+
+  inputWrap: {
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: border.medium,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
   },
-  fieldBoxText: {
-    color: colors.white,
-    fontSize: 14,
+  inputWrapTall: { paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  input: { fontFamily: typography.body, fontSize: 15, color: colors.ink, paddingVertical: 14 },
+  inputMulti: { fontSize: 14.5, lineHeight: 21, paddingVertical: 4, height: 76, textAlignVertical: 'top' },
+
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    ...shadow.cardSoft,
   },
-  backBtn: {
-    width: 38,
-    height: 38,
-    backgroundColor: colors.bg3,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 32,
+
+  backCircle: {
+    width: 36, height: 36, borderRadius: 18,
+    borderWidth: 1.5, borderColor: border.strong,
+    alignItems: 'center', justifyContent: 'center',
   },
-  backBtnText: {
-    color: colors.rose,
-    fontSize: 16,
-  },
+  backCircleDark: { borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.1)' },
+
   iconBtn: {
-    width: 36,
-    height: 36,
-    backgroundColor: colors.bg3,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 36, height: 36, borderRadius: 18,
+    alignItems: 'center', justifyContent: 'center',
   },
   badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    width: 16,
-    height: 16,
-    backgroundColor: colors.rose,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.bg,
+    position: 'absolute', top: -3, right: -3,
+    minWidth: 16, height: 16, paddingHorizontal: 3,
+    backgroundColor: colors.gold, borderRadius: 8,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: colors.bg,
   },
-  badgeText: {
-    fontSize: 8,
-    color: colors.black,
-    fontWeight: '700',
+  badgeText: { fontFamily: typography.body, fontSize: 9, color: colors.dark, fontWeight: '700' },
+
+  settingsRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: 16, paddingVertical: 14,
+    borderBottomWidth: 1, borderBottomColor: border.hair,
   },
-  avatarBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarBordered: {
-    borderWidth: 1.5,
-    borderColor: colors.border,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.bg,
-    paddingTop: 10,
-    paddingBottom: 20,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 3,
-  },
-  tabIcon: {
-    fontSize: 20,
-    color: colors.muted2,
-  },
-  tabLabel: {
-    fontSize: 9,
-    color: colors.muted2,
-    letterSpacing: 1,
-    fontFamily: 'monospace',
-  },
-  tabLabelActive: {
-    color: colors.rose,
-  },
-  statusBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 22,
-    paddingTop: 10,
-    paddingBottom: 6,
-  },
-  statusText: {
-    fontSize: 10,
-    color: colors.muted,
-  },
+  settingsLabel: { fontFamily: typography.body, fontSize: 14, fontWeight: '500', color: colors.ink },
+  settingsLabelDanger: { color: colors.clay },
+  settingsSub: { fontFamily: typography.body, fontSize: 11.5, color: 'rgba(32,33,30,0.45)', marginTop: 1 },
+
+  stepDotsRow: { flexDirection: 'row', gap: 6, flex: 1 },
+  stepSeg: { flex: 1, height: 4, borderRadius: 999, backgroundColor: border.medium },
+  stepSegDone: { backgroundColor: colors.gold },
+  stepSegActive: { backgroundColor: colors.gold },
 });

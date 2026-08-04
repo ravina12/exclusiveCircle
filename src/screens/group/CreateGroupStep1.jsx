@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
 } from 'react-native';
-import { colors, spacing, radius } from '../../theme';
+import { colors, typography } from '../../theme';
 import {
-  BackButton, GradientButton, FieldLabel, FieldBox, MonoText, FakeStatusBar,
+  BackButton, GradientButton, FieldLabel, FieldBox, StepDots, CameraIcon,
 } from '../../components/common';
 
 export default function CreateGroupStep1({ navigation }) {
@@ -13,34 +13,30 @@ export default function CreateGroupStep1({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <FakeStatusBar />
       <ScrollView contentContainerStyle={styles.inner} bounces={false}>
-        <BackButton onPress={() => navigation?.goBack()} />
-
-        {/* Step progress */}
-        <View style={styles.steps}>
-          <View style={[styles.step, styles.stepActive]} />
-          <View style={[styles.step, styles.stepIdle]} />
-          <View style={[styles.step, styles.stepIdle]} />
-          <View style={[styles.step, styles.stepIdle]} />
+        <View style={styles.header}>
+          <BackButton onPress={() => navigation?.goBack()} />
+          <StepDots count={4} activeIndex={0} style={styles.stepDots} />
+          <Text style={styles.stepCount}>1 / 4</Text>
         </View>
 
-        <Text style={styles.title}>Create{'\n'}<Text style={styles.accent}>Group.</Text></Text>
-        <Text style={styles.sub}>Step 1 of 4 — Group Identity</Text>
+        <Text style={styles.eyebrow}>New circle</Text>
+        <Text style={styles.title}>Name your circle.</Text>
+        <Text style={styles.sub}>One clear thing, not five — the name should say it.</Text>
 
         {/* Cover upload */}
         <TouchableOpacity style={styles.coverUpload}>
-          <Text style={{ fontSize: 24 }}>📸</Text>
-          <MonoText style={styles.uploadHint}>COVER</MonoText>
+          <CameraIcon size={22} />
+          <Text style={styles.uploadHint}>Cover</Text>
         </TouchableOpacity>
 
         <View style={styles.field}>
-          <FieldLabel>Group Name</FieldLabel>
-          <FieldBox active>Premier League Nerds</FieldBox>
+          <FieldLabel>CIRCLE NAME</FieldLabel>
+          <FieldBox>Premier League Nerds</FieldBox>
         </View>
 
         <View style={styles.field}>
-          <FieldLabel>Description</FieldLabel>
+          <FieldLabel>DESCRIPTION</FieldLabel>
           <FieldBox style={styles.descBox}>
             <Text style={styles.descText}>
               Only real fans pass the quiz. 8 spots. No casuals.
@@ -49,22 +45,22 @@ export default function CreateGroupStep1({ navigation }) {
         </View>
 
         <View style={styles.field}>
-          <FieldLabel>Category</FieldLabel>
+          <FieldLabel>CATEGORY</FieldLabel>
           <FieldBox style={styles.rowBox}>
-            <Text style={styles.boxText}>⚽ Sports</Text>
-            <Text style={styles.chevron}>▾</Text>
+            <Text style={styles.boxText}>Sports</Text>
+            <Text style={styles.chevron}>⌄</Text>
           </FieldBox>
         </View>
 
         <View style={styles.field}>
-          <FieldLabel>Visibility</FieldLabel>
+          <FieldLabel>VISIBILITY</FieldLabel>
           <View style={styles.visRow}>
             <TouchableOpacity
               style={[styles.visBtn, visibility === 'public' && styles.visBtnActive]}
               onPress={() => setVisibility('public')}
             >
               <Text style={[styles.visBtnText, visibility === 'public' && styles.visBtnTextActive]}>
-                🌐 Public
+                Public
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -72,16 +68,16 @@ export default function CreateGroupStep1({ navigation }) {
               onPress={() => setVisibility('private')}
             >
               <Text style={[styles.visBtnText, visibility === 'private' && styles.visBtnTextActive]}>
-                🔒 Private
+                Private
               </Text>
             </TouchableOpacity>
           </View>
         </View>
 
         <GradientButton
-          title="NEXT: SET QUIZ →"
+          title="Next: set quiz"
           onPress={() => navigation?.navigate?.('CreateGroup2')}
-          style={{ marginTop: 8, marginBottom: 32 }}
+          style={{ marginTop: 12, marginBottom: 32 }}
         />
       </ScrollView>
     </View>
@@ -90,43 +86,44 @@ export default function CreateGroupStep1({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  inner: { padding: spacing.xxl, paddingTop: spacing.xxxl },
-  steps: { flexDirection: 'row', gap: 5, marginBottom: 24 },
-  step: { flex: 1, height: 3, borderRadius: 2 },
-  stepDone:   { backgroundColor: colors.rose },
-  stepActive: { backgroundColor: colors.rose2, shadowColor: colors.rose, shadowOffset:{width:0,height:0}, shadowOpacity:0.4, shadowRadius:5, elevation:3 },
-  stepIdle:   { backgroundColor: colors.bg4 },
-  title: { fontSize: 38, fontWeight: '700', color: colors.white, marginBottom: 4 },
-  accent: { color: colors.rose },
-  sub: { fontSize: 12, color: colors.muted, marginBottom: 24 },
+  inner: { padding: 28, paddingTop: 56, paddingBottom: 30 },
+
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 36 },
+  stepDots: { flex: 1 },
+  stepCount: { fontFamily: typography.body, fontSize: 12, fontWeight: '600', color: 'rgba(32,33,30,0.45)' },
+
+  eyebrow: {
+    fontFamily: typography.body,
+    fontSize: 10.5, fontWeight: '600', letterSpacing: 2.4,
+    textTransform: 'uppercase', color: colors.gold, marginTop: 30,
+  },
+  title: { fontFamily: typography.display, fontSize: 28, fontWeight: '500', color: colors.ink, marginTop: 10 },
+  sub: { fontFamily: typography.body, fontSize: 14, color: 'rgba(32,33,30,0.5)', lineHeight: 21, marginTop: 6, marginBottom: 24 },
+
   coverUpload: {
-    width: 80, height: 80, borderRadius: 24,
-    backgroundColor: colors.bg3,
-    borderWidth: 2, borderColor: colors.border3, borderStyle: 'dashed',
-    alignItems: 'center', justifyContent: 'center', gap: 2,
+    width: 80, height: 80, borderRadius: 20,
+    backgroundColor: colors.card,
+    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.15)', borderStyle: 'dashed',
+    alignItems: 'center', justifyContent: 'center', gap: 4,
     marginBottom: 20,
   },
-  uploadHint: { fontSize: 9, color: colors.muted, letterSpacing: 1 },
+  uploadHint: { fontFamily: typography.body, fontSize: 10, fontWeight: '600', color: 'rgba(32,33,30,0.45)' },
+
   field: { marginBottom: 14 },
   descBox: { height: 68, alignItems: 'flex-start' },
-  descText: { fontSize: 12, color: colors.muted2 },
+  descText: { fontFamily: typography.body, fontSize: 13, color: 'rgba(32,33,30,0.55)', lineHeight: 19 },
   rowBox: { justifyContent: 'space-between' },
-  boxText: { fontSize: 14, color: colors.white },
-  chevron: { color: colors.rose },
+  boxText: { fontFamily: typography.body, fontSize: 15, color: colors.ink },
+  chevron: { color: colors.gold, fontSize: 16 },
+
   visRow: { flexDirection: 'row', gap: 8 },
   visBtn: {
     flex: 1,
-    backgroundColor: colors.bg3,
-    borderWidth: 1.5,
-    borderColor: colors.border2,
-    borderRadius: radius.md,
-    paddingVertical: 13,
-    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.12)',
+    borderRadius: 13, paddingVertical: 13, alignItems: 'center',
   },
-  visBtnActive: {
-    backgroundColor: colors.roseDim,
-    borderColor: colors.rose,
-  },
-  visBtnText: { fontSize: 12, color: colors.muted },
-  visBtnTextActive: { color: colors.rose2, fontWeight: '500' },
+  visBtnActive: { backgroundColor: colors.dark, borderColor: colors.dark },
+  visBtnText: { fontFamily: typography.body, fontSize: 13, fontWeight: '500', color: colors.ink },
+  visBtnTextActive: { color: colors.cream, fontWeight: '600' },
 });

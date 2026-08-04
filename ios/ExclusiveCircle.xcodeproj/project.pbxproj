@@ -11,6 +11,10 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		562652929C4841C5918B7AE9 /* InstrumentSans-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1FD986E5F6884F93B9C55492 /* InstrumentSans-Italic.ttf */; };
+		BA4C3923F98E4C8D955F0242 /* InstrumentSans.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F9F3A1F9CFF44B1FA5566B1E /* InstrumentSans.ttf */; };
+		6885E0AB1899411995A72B35 /* Newsreader-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0BA44CAFBEAB45BCB25CD4EA /* Newsreader-Italic.ttf */; };
+		6CF0A424206E4E5895D9B3F0 /* Newsreader.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 508B708D84B849908689DD15 /* Newsreader.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +28,10 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = ExclusiveCircle/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = ExclusiveCircle/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		1FD986E5F6884F93B9C55492 /* InstrumentSans-Italic.ttf */ = {isa = PBXFileReference; name = "InstrumentSans-Italic.ttf"; path = "../assets/fonts/InstrumentSans-Italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		F9F3A1F9CFF44B1FA5566B1E /* InstrumentSans.ttf */ = {isa = PBXFileReference; name = "InstrumentSans.ttf"; path = "../assets/fonts/InstrumentSans.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		0BA44CAFBEAB45BCB25CD4EA /* Newsreader-Italic.ttf */ = {isa = PBXFileReference; name = "Newsreader-Italic.ttf"; path = "../assets/fonts/Newsreader-Italic.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		508B708D84B849908689DD15 /* Newsreader.ttf */ = {isa = PBXFileReference; name = "Newsreader.ttf"; path = "../assets/fonts/Newsreader.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +82,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				1E4B713071B84BA09369FAE7 /* Resources */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -96,6 +105,18 @@
 			);
 			path = Pods;
 			sourceTree = "<group>";
+		};
+		1E4B713071B84BA09369FAE7 /* Resources */ = {
+			isa = "PBXGroup";
+			children = (
+				1FD986E5F6884F93B9C55492 /* InstrumentSans-Italic.ttf */,
+				F9F3A1F9CFF44B1FA5566B1E /* InstrumentSans.ttf */,
+				0BA44CAFBEAB45BCB25CD4EA /* Newsreader-Italic.ttf */,
+				508B708D84B849908689DD15 /* Newsreader.ttf */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+			path = "";
 		};
 /* End PBXGroup section */
 
@@ -159,6 +180,10 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				562652929C4841C5918B7AE9 /* InstrumentSans-Italic.ttf in Resources */,
+				BA4C3923F98E4C8D955F0242 /* InstrumentSans.ttf in Resources */,
+				6885E0AB1899411995A72B35 /* Newsreader-Italic.ttf in Resources */,
+				6CF0A424206E4E5895D9B3F0 /* Newsreader.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

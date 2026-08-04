@@ -5,16 +5,16 @@ import {
   TextInput, ActivityIndicator, Alert, Image, Platform,
   ActionSheetIOS, KeyboardAvoidingView,
 } from 'react-native';
-import { colors, spacing, radius } from '../../theme';
-import { MonoText, FakeStatusBar } from '../../components/common';
+import { colors, typography } from '../../theme';
+import { BackButton, PlusIcon, CheckIcon } from '../../components/common';
 import { fetchInterests, updateProfile } from '../../services/api';
 import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
 
 const GENDERS = [
-  { id: 'man',       label: 'Man',        emoji: '👨' },
-  { id: 'woman',     label: 'Woman',      emoji: '👩' },
-  { id: 'nonbinary', label: 'Non-binary', emoji: '🧑' },
-  { id: 'other',     label: 'Other',      emoji: '✨' },
+  { id: 'man',       label: 'Man' },
+  { id: 'woman',     label: 'Woman' },
+  { id: 'nonbinary', label: 'Non-binary' },
+  { id: 'other',     label: 'Other' },
 ];
 
 const GENDER_API_VALUE = {
@@ -113,23 +113,13 @@ export default function EditProfileScreen({ navigation, route }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <FakeStatusBar />
-
       {/* Top bar */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
-          <Text style={styles.backIcon}>←</Text>
-        </TouchableOpacity>
-        <MonoText style={styles.title}>EDIT PROFILE</MonoText>
-        <TouchableOpacity
-          onPress={handleSave}
-          style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
-          activeOpacity={0.8}
-          disabled={saving}
-        >
+        <BackButton onPress={() => navigation.goBack()} />
+        <TouchableOpacity onPress={handleSave} disabled={saving} activeOpacity={0.7}>
           {saving
-            ? <ActivityIndicator color={colors.black} size="small" />
-            : <MonoText style={styles.saveBtnText}>SAVE</MonoText>
+            ? <ActivityIndicator color={colors.gold} size="small" />
+            : <Text style={styles.doneText}>Done</Text>
           }
         </TouchableOpacity>
       </View>
@@ -139,92 +129,98 @@ export default function EditProfileScreen({ navigation, route }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <Text style={styles.title}>Edit profile.</Text>
+
         {/* Photo */}
-        <TouchableOpacity style={styles.photoWrap} onPress={handlePhotoPress} activeOpacity={0.8}>
-          <View style={styles.photo}>
+        <View style={styles.photoWrap}>
+          <TouchableOpacity style={styles.photoCircle} onPress={handlePhotoPress} activeOpacity={0.85}>
             {photoUploading ? (
-              <ActivityIndicator color={colors.white} size="large" />
+              <ActivityIndicator color={colors.gold} />
             ) : photoUrl ? (
-              <Image source={{ uri: getOptimisedUrl(photoUrl, 200, 200) }} style={styles.photoImg} />
+              <>
+                <Image source={{ uri: getOptimisedUrl(photoUrl, 200, 200) }} style={styles.photoImg} />
+                <View style={styles.photoCheckBadge}>
+                  <CheckIcon size={18} />
+                </View>
+              </>
             ) : (
-              <Text style={{ fontSize: 36 }}>🧑</Text>
+              <PlusIcon size={26} color="rgba(32,33,30,0.4)" />
             )}
-          </View>
-          <View style={styles.photoEditBadge}>
-            <Text style={{ fontSize: 10, color: colors.white }}>✏</Text>
-          </View>
-          <MonoText style={styles.photoHint}>TAP TO CHANGE</MonoText>
-        </TouchableOpacity>
+          </TouchableOpacity>
+          <Text style={styles.photoHint} onPress={handlePhotoPress}>
+            {photoUrl ? 'Change photo' : 'Add photo'}
+          </Text>
+        </View>
 
         {/* Display Name */}
-        <MonoText style={styles.fieldLabel}>DISPLAY NAME</MonoText>
+        <Text style={styles.fieldLabel}>NAME</Text>
         <View style={styles.inputWrap}>
           <TextInput
             style={styles.input}
             value={displayName}
             onChangeText={setDisplayName}
-            placeholder="Your display name..."
-            placeholderTextColor={colors.muted}
-            selectionColor={colors.rose}
+            placeholder="Your name"
+            placeholderTextColor={colors.goldText}
+            selectionColor={colors.gold}
           />
         </View>
 
         {/* Bio */}
-        <MonoText style={styles.fieldLabel}>BIO</MonoText>
+        <Text style={styles.fieldLabel}>BIO</Text>
         <View style={[styles.inputWrap, styles.inputWrapTall]}>
           <TextInput
             style={[styles.input, styles.inputMulti]}
             value={bio}
             onChangeText={setBio}
-            placeholder="Tell your circles who you are..."
-            placeholderTextColor={colors.muted}
+            placeholder="A line about you"
+            placeholderTextColor={colors.goldText}
             multiline
             numberOfLines={3}
             textAlignVertical="top"
-            selectionColor={colors.rose}
+            selectionColor={colors.gold}
           />
         </View>
 
         {/* Gender */}
-        <MonoText style={styles.fieldLabel}>GENDER</MonoText>
-        <View style={styles.genderGrid}>
+        <Text style={styles.fieldLabel}>GENDER</Text>
+        <View style={styles.pillRow}>
           {GENDERS.map(g => {
             const sel = gender === g.id;
             return (
               <TouchableOpacity
                 key={g.id}
-                style={[styles.genderCard, sel && styles.genderCardSel]}
+                style={[styles.pill, sel && styles.pillSel]}
                 onPress={() => setGender(g.id)}
                 activeOpacity={0.75}
               >
-                <Text style={styles.genderEmoji}>{g.emoji}</Text>
-                <Text style={[styles.genderLabel, sel && styles.genderLabelSel]}>{g.label}</Text>
-                {sel && <View style={styles.genderDot} />}
+                <Text style={[styles.pillText, sel && styles.pillTextSel]}>{g.label}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
         {/* Interests */}
-        <MonoText style={styles.fieldLabel}>INTERESTS</MonoText>
-        <MonoText style={styles.interestCount}>{interests.length} / 5 selected</MonoText>
+        <View style={styles.interestHeader}>
+          <Text style={styles.fieldLabel}>INTERESTS</Text>
+          <Text style={styles.interestCount}>{interests.length} of 5 selected</Text>
+        </View>
         {interestsLoading ? (
-          <ActivityIndicator color={colors.rose} style={{ marginTop: 16 }} />
+          <ActivityIndicator color={colors.gold} style={{ marginTop: 16 }} />
         ) : (
           interestCategories.map(cat => (
             <View key={cat.id} style={styles.catSection}>
               <Text style={styles.catTitle}>{cat.label}</Text>
-              <View style={styles.tagRow}>
+              <View style={styles.pillRow}>
                 {cat.tags.map(tag => {
                   const sel = interests.includes(tag.id);
                   return (
                     <TouchableOpacity
                       key={tag.id}
                       onPress={() => toggleInterest(tag)}
-                      style={[styles.tag, sel && styles.tagSel]}
+                      style={[styles.pill, sel && styles.pillSel]}
                       activeOpacity={0.75}
                     >
-                      <Text style={[styles.tagText, sel && styles.tagTextSel]}>{tag.name}</Text>
+                      <Text style={[styles.pillText, sel && styles.pillTextSel]}>{tag.name}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -233,7 +229,19 @@ export default function EditProfileScreen({ navigation, route }) {
           ))
         )}
 
-        <View style={{ height: 40 }} />
+        <TouchableOpacity
+          style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+          onPress={handleSave}
+          activeOpacity={0.85}
+          disabled={saving}
+        >
+          {saving
+            ? <ActivityIndicator color={colors.dark} />
+            : <Text style={styles.saveBtnText}>Save changes</Text>
+          }
+        </TouchableOpacity>
+
+        <View style={{ height: 20 }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -246,110 +254,71 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingHorizontal: 20,
+    paddingTop: 58,
+    paddingBottom: 8,
   },
-  backBtn: {
-    width: 40, height: 40,
-    backgroundColor: colors.bg3,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: { color: colors.rose, fontSize: 18, fontWeight: '600' },
-  title: { fontSize: 11, color: colors.white, letterSpacing: 2 },
-  saveBtn: {
-    backgroundColor: colors.rose,
-    borderRadius: radius.sm,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    minWidth: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveBtnDisabled: { backgroundColor: colors.bg4 },
-  saveBtnText: { fontSize: 11, color: colors.black, fontWeight: '700', letterSpacing: 1.5 },
+  doneText: { fontFamily: typography.body, fontSize: 14, fontWeight: '600', color: colors.gold, padding: 4 },
 
-  scroll: { paddingHorizontal: spacing.xxl, paddingTop: spacing.lg },
+  scroll: { paddingHorizontal: 22, paddingTop: 8 },
+  title: { fontFamily: typography.display, fontSize: 28, fontWeight: '500', color: colors.ink },
 
-  photoWrap: { alignItems: 'center', marginBottom: spacing.xxl },
-  photo: {
-    width: 90, height: 90, borderRadius: 28,
-    backgroundColor: colors.rose,
+  photoWrap: { alignItems: 'center', marginVertical: 18 },
+  photoCircle: {
+    width: 96, height: 96, borderRadius: 48,
+    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.15)',
+    backgroundColor: colors.card,
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: colors.bg,
     overflow: 'hidden',
   },
-  photoImg: { width: '100%', height: '100%', borderRadius: 25 },
-  photoEditBadge: {
-    position: 'absolute',
-    top: 68, left: '55%',
-    width: 24, height: 24, borderRadius: 8,
-    backgroundColor: colors.rose,
+  photoImg: { width: '100%', height: '100%' },
+  photoCheckBadge: {
+    position: 'absolute', inset: 0,
+    backgroundColor: 'rgba(32,33,30,0.35)',
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: colors.bg,
   },
-  photoHint: { fontSize: 9, color: colors.muted, letterSpacing: 2, marginTop: 8 },
+  photoHint: { fontFamily: typography.body, fontSize: 12.5, fontWeight: '600', color: colors.gold, marginTop: 10 },
 
   fieldLabel: {
-    fontSize: 9, color: colors.muted, letterSpacing: 2,
-    marginBottom: 8, marginTop: spacing.lg,
+    fontFamily: typography.body,
+    fontSize: 11, fontWeight: '600', letterSpacing: 1.6,
+    color: 'rgba(32,33,30,0.55)', marginTop: 18, marginBottom: 8,
   },
   inputWrap: {
-    backgroundColor: colors.bg3,
-    borderWidth: 1.5, borderColor: colors.rose,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.lg,
-    shadowColor: colors.rose,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.15, shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: colors.card,
+    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.12)',
+    borderRadius: 13, paddingHorizontal: 16,
   },
-  inputWrapTall: { paddingTop: spacing.sm, paddingBottom: spacing.sm },
-  input: { fontSize: 16, fontWeight: '500', color: colors.white, paddingVertical: 14 },
-  inputMulti: {
-    fontSize: 14, lineHeight: 22,
-    paddingVertical: 4, height: 80,
-    textAlignVertical: 'top',
+  inputWrapTall: { paddingTop: 8, paddingBottom: 8 },
+  input: { fontFamily: typography.body, fontSize: 15, color: colors.ink, paddingVertical: 13 },
+  inputMulti: { fontSize: 14.5, lineHeight: 21, paddingVertical: 4, height: 76, textAlignVertical: 'top' },
+
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: {
+    paddingHorizontal: 15, paddingVertical: 9, borderRadius: 999,
+    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.12)', backgroundColor: colors.card,
+  },
+  pillSel: { backgroundColor: colors.dark, borderColor: colors.dark },
+  pillText: { fontFamily: typography.body, fontSize: 13, fontWeight: '500', color: colors.ink },
+  pillTextSel: { color: colors.cream },
+
+  interestHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 18 },
+  interestCount: { fontFamily: typography.body, fontSize: 12, fontWeight: '600', color: colors.gold },
+
+  catSection: { marginBottom: 18 },
+  catTitle: {
+    fontFamily: typography.body,
+    fontSize: 10.5, fontWeight: '600', letterSpacing: 2,
+    textTransform: 'uppercase', color: colors.gold, marginBottom: 10,
   },
 
-  genderGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  genderCard: {
-    width: '47%', paddingVertical: 16, paddingHorizontal: 14,
-    borderRadius: radius.xl, backgroundColor: colors.bg3,
-    borderWidth: 1.5, borderColor: colors.border2,
-    alignItems: 'center', gap: 6, position: 'relative',
+  saveBtn: {
+    backgroundColor: colors.gold,
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 26,
   },
-  genderCardSel: {
-    borderColor: colors.rose, backgroundColor: colors.roseDim2,
-    shadowColor: colors.rose, shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3, shadowRadius: 12, elevation: 5,
-  },
-  genderEmoji: { fontSize: 26 },
-  genderLabel: { fontSize: 13, fontWeight: '600', color: colors.muted },
-  genderLabelSel: { color: colors.rose2 },
-  genderDot: {
-    position: 'absolute', top: 8, right: 8,
-    width: 8, height: 8, borderRadius: 4, backgroundColor: colors.rose,
-  },
-
-  interestCount: { fontSize: 10, color: colors.muted, letterSpacing: 1.5, marginBottom: 12 },
-  catSection: { marginBottom: 20 },
-  catTitle: { fontSize: 13, fontWeight: '700', color: colors.white, marginBottom: 10 },
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tag: {
-    paddingHorizontal: 14, paddingVertical: 8,
-    borderRadius: radius.pill, borderWidth: 1.5,
-    borderColor: colors.border2, backgroundColor: colors.bg3,
-  },
-  tagSel: {
-    backgroundColor: colors.roseDim2, borderColor: colors.rose,
-    shadowColor: colors.rose, shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3, shadowRadius: 8, elevation: 3,
-  },
-  tagText: { fontSize: 12, color: colors.muted },
-  tagTextSel: { color: colors.rose2, fontWeight: '600' },
+  saveBtnDisabled: { opacity: 0.6 },
+  saveBtnText: { fontFamily: typography.body, fontSize: 15, fontWeight: '600', color: colors.dark },
 });
