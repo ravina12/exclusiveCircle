@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput } from 'react-native';
 import { colors, typography } from '../../theme';
-import { BackButton, GradientButton, CrownIcon, RadialGlow } from '../../components/common';
+import { BackButton, GradientButton, CrownIcon, RadialGlow, Screen } from '../../components/common';
 
 export default function StartCaptureWarScreen({ navigation }) {
   const [prompt, setPrompt]     = useState('');
@@ -15,109 +15,111 @@ export default function StartCaptureWarScreen({ navigation }) {
   };
 
   return (
-    <View style={s.root}>
-      <RadialGlow width={360} height={360} style={s.glow} />
+    <Screen dark>
+      <View style={s.root}>
+        <RadialGlow width={360} height={360} style={s.glow} />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
 
-        <View style={s.header}>
-          <BackButton dark onPress={() => navigation?.goBack()} />
-          <Text style={s.eyebrow}>Set the prompt</Text>
-          <View style={{ width: 36 }} />
-        </View>
+          <View style={s.header}>
+            <BackButton dark onPress={() => navigation?.goBack()} />
+            <Text style={s.eyebrow}>Set the prompt</Text>
+            <View style={{ width: 36 }} />
+          </View>
 
-        {/* Hero */}
-        <View style={s.hero}>
-          <CrownIcon size={40} />
-          <Text style={s.heroTitle}>Start a Capture War</Text>
-          <Text style={s.heroSub}>Challenge your circle to a 48-hour photo battle</Text>
-        </View>
+          {/* Hero */}
+          <View style={s.hero}>
+            <CrownIcon size={40} />
+            <Text style={s.heroTitle}>Start a Capture War</Text>
+            <Text style={s.heroSub}>Challenge your circle to a 48-hour photo battle</Text>
+          </View>
 
-        {/* Prompt field */}
-        <View style={s.fieldGroup}>
-          <Text style={s.fieldLabel}>CHALLENGE PROMPT</Text>
-          <View style={[s.promptBox, prompt.length > 0 && s.promptBoxActive]}>
-            <TextInput
-              style={s.promptInput}
-              placeholder="e.g. Best sunset you saw today…"
-              placeholderTextColor="rgba(245,242,234,0.3)"
-              value={prompt}
-              onChangeText={setPrompt}
-              multiline
-              maxLength={120}
+          {/* Prompt field */}
+          <View style={s.fieldGroup}>
+            <Text style={s.fieldLabel}>CHALLENGE PROMPT</Text>
+            <View style={[s.promptBox, prompt.length > 0 && s.promptBoxActive]}>
+              <TextInput
+                style={s.promptInput}
+                placeholder="e.g. Best sunset you saw today…"
+                placeholderTextColor="rgba(245,242,234,0.3)"
+                value={prompt}
+                onChangeText={setPrompt}
+                multiline
+                maxLength={120}
+              />
+              <Text style={s.counter}>{prompt.length}/120</Text>
+            </View>
+          </View>
+
+          {/* Timeline */}
+          <View style={s.card}>
+            <Text style={s.cardTitle}>WAR TIMELINE</Text>
+            <View style={s.timelineItem}>
+              <View style={[s.dot, { backgroundColor: colors.gold }]} />
+              <View style={s.timelineText}>
+                <Text style={s.timelinePhase}>PHASE 1 · UPLOAD</Text>
+                <Text style={s.timelineDesc}>Members upload one photo · 24 hours</Text>
+              </View>
+            </View>
+            <View style={s.timelineConnector} />
+            <View style={s.timelineItem}>
+              <View style={[s.dot, { backgroundColor: colors.teal }]} />
+              <View style={s.timelineText}>
+                <Text style={[s.timelinePhase, { color: colors.teal }]}>PHASE 2 · VOTING</Text>
+                <Text style={s.timelineDesc}>Circle votes on submissions · 24 hours</Text>
+              </View>
+            </View>
+            <View style={s.timelineConnector} />
+            <View style={s.timelineItem}>
+              <View style={[s.dot, { backgroundColor: colors.cream }]} />
+              <View style={s.timelineText}>
+                <Text style={[s.timelinePhase, { color: colors.cream }]}>PHASE 3 · RESULTS</Text>
+                <Text style={s.timelineDesc}>Winner announced · AP awarded</Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Rules */}
+          <View style={s.card}>
+            <Text style={s.cardTitle}>RULES</Text>
+            {[
+              'Each member submits one photo only',
+              'Uploads are hidden until voting begins',
+              'You cannot vote for your own capture',
+              'Winner earns +10 Activity Points',
+              'Only one active war per circle at a time',
+            ].map((rule, i) => (
+              <View key={i} style={s.ruleRow}>
+                <View style={s.ruleDot} />
+                <Text style={s.ruleText}>{rule}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Launch */}
+          {launched ? (
+            <View style={s.launchingCard}>
+              <Text style={s.launchingText}>Launching war…</Text>
+            </View>
+          ) : (
+            <GradientButton
+              title="Launch war"
+              onPress={handleLaunch}
+              disabled={!prompt.trim()}
             />
-            <Text style={s.counter}>{prompt.length}/120</Text>
-          </View>
-        </View>
+          )}
+          <Text style={s.launchHint}>Circle members will be notified immediately</Text>
 
-        {/* Timeline */}
-        <View style={s.card}>
-          <Text style={s.cardTitle}>WAR TIMELINE</Text>
-          <View style={s.timelineItem}>
-            <View style={[s.dot, { backgroundColor: colors.gold }]} />
-            <View style={s.timelineText}>
-              <Text style={s.timelinePhase}>PHASE 1 · UPLOAD</Text>
-              <Text style={s.timelineDesc}>Members upload one photo · 24 hours</Text>
-            </View>
-          </View>
-          <View style={s.timelineConnector} />
-          <View style={s.timelineItem}>
-            <View style={[s.dot, { backgroundColor: colors.teal }]} />
-            <View style={s.timelineText}>
-              <Text style={[s.timelinePhase, { color: colors.teal }]}>PHASE 2 · VOTING</Text>
-              <Text style={s.timelineDesc}>Circle votes on submissions · 24 hours</Text>
-            </View>
-          </View>
-          <View style={s.timelineConnector} />
-          <View style={s.timelineItem}>
-            <View style={[s.dot, { backgroundColor: colors.cream }]} />
-            <View style={s.timelineText}>
-              <Text style={[s.timelinePhase, { color: colors.cream }]}>PHASE 3 · RESULTS</Text>
-              <Text style={s.timelineDesc}>Winner announced · AP awarded</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Rules */}
-        <View style={s.card}>
-          <Text style={s.cardTitle}>RULES</Text>
-          {[
-            'Each member submits one photo only',
-            'Uploads are hidden until voting begins',
-            'You cannot vote for your own capture',
-            'Winner earns +10 Activity Points',
-            'Only one active war per circle at a time',
-          ].map((rule, i) => (
-            <View key={i} style={s.ruleRow}>
-              <View style={s.ruleDot} />
-              <Text style={s.ruleText}>{rule}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Launch */}
-        {launched ? (
-          <View style={s.launchingCard}>
-            <Text style={s.launchingText}>Launching war…</Text>
-          </View>
-        ) : (
-          <GradientButton
-            title="Launch war"
-            onPress={handleLaunch}
-            disabled={!prompt.trim()}
-          />
-        )}
-        <Text style={s.launchHint}>Circle members will be notified immediately</Text>
-
-      </ScrollView>
-    </View>
+        </ScrollView>
+      </View>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
   root:   { flex: 1, backgroundColor: colors.dark },
   glow:   { position: 'absolute', top: -90, left: '50%', marginLeft: -180 },
-  scroll: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 34, gap: 20 },
+  scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 34, gap: 20 },
 
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   eyebrow: {

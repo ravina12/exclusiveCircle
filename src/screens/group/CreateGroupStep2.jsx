@@ -1,30 +1,52 @@
 // src/screens/group/CreateGroupStep2.jsx  (Quiz Builder)
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert,
 } from 'react-native';
 import { colors, typography } from '../../theme';
 import {
-  BackButton, GradientButton, StepDots, CloseIcon,
+  BackButton, GradientButton, StepDots, CloseIcon, Screen,
 } from '../../components/common';
+import { createCircle, suggestQuestions } from '../../services/api';
+import { reconnectSocket } from '../../services/socket';
 
-const INITIAL_QUESTIONS = [
-  {
-    id: 'q1',
-    text: 'Who won the 2023 Premier League title?',
-    options: ['Arsenal', 'Manchester City', 'Liverpool', 'Chelsea'],
-    correct: 1,
-  },
-  {
-    id: 'q2',
-    text: '',
-    options: ['Option A', 'Option B', 'Option C', 'Option D'],
-    correct: null,
-  },
-];
+const MAX_QUESTIONS = 8;
+const OPTION_SLOTS = 4;
 
-function QuestionCard({ q, index, onSetCorrect, onDeleteQuestion }) {
-  const isEmpty = !q.text;
+const blankQuestion = () => ({
+  id: `q${Date.now()}${Math.random()}`,
+  text: '',
+  options: Array(OPTION_SLOTS).fill(''),
+  correct: null,
+});
+
+// Drop empty option slots and re-map correctIndex onto what's left.
+function toPayload(q) {
+  const kept = q.options
+    .map((text, i) => ({ text: text.trim(), i }))
+    .filter(o => o.text);
+  return {
+    question: q.text.trim(),
+    options: kept.map(o => o.text),
+    correctIndex: kept.findIndex(o => o.i === q.correct),
+  };
+}
+
+function validate(questions) {
+  if (!questions.length) return 'Add at least one question.';
+  for (let n = 0; n < questions.length; n++) {
+    const p = toPayload(questions[n]);
+    const label = `Question ${n + 1}`;
+    if (!p.question) return `${label} needs text.`;
+    if (p.options.length < 2) return `${label} needs at least 2 options.`;
+    if (p.correctIndex < 0) return `${label}: tap the dot beside the answer you're looking for.`;
+  }
+  return null;
+}
+
+function QuestionCard({ q, index, onChange, onDeleteQuestion }) {
+  const setOption = (i, text) =>
+    onChange(index, { options: q.options.map((o, j) => (j === i ? text : o)) });
 
   return (
     <View style={styles.qCard}>
@@ -36,26 +58,31 @@ function QuestionCard({ q, index, onSetCorrect, onDeleteQuestion }) {
       </View>
 
       {/* Question text */}
-      <View style={styles.qInput}>
-        <Text style={isEmpty ? styles.qPlaceholder : styles.qText}>
-          {isEmpty ? 'Type your question here…' : q.text}
-        </Text>
-      </View>
+      <TextInput
+        style={[styles.qInput, styles.qText]}
+        value={q.text}
+        onChangeText={text => onChange(index, { text })}
+        placeholder="Type your question here…"
+        placeholderTextColor="rgba(32,33,30,0.35)"
+        multiline
+      />
 
       <View style={styles.optList}>
         {q.options.map((opt, i) => (
-          <TouchableOpacity
-            key={i}
-            style={styles.optRow}
-            onPress={() => onSetCorrect(index, i)}
-          >
-            <View style={[styles.optDot, q.correct === i && styles.optDotSel]}>
-              {q.correct === i && <View style={styles.optDotFill} />}
-            </View>
-            <Text style={[styles.optText, isEmpty && styles.optTextEmpty]}>
-              {opt}
-            </Text>
-          </TouchableOpacity>
+          <View key={i} style={styles.optRow}>
+            <TouchableOpacity onPress={() => onChange(index, { correct: i })} hitSlop={6}>
+              <View style={[styles.optDot, q.correct === i && styles.optDotSel]}>
+                {q.correct === i && <View style={styles.optDotFill} />}
+              </View>
+            </TouchableOpacity>
+            <TextInput
+              style={styles.optText}
+              value={opt}
+              onChangeText={text => setOption(i, text)}
+              placeholder={`Option ${String.fromCharCode(65 + i)}${i >= 2 ? ' (optional)' : ''}`}
+              placeholderTextColor="rgba(32,33,30,0.35)"
+            />
+          </View>
         ))}
       </View>
 
@@ -66,65 +93,127 @@ function QuestionCard({ q, index, onSetCorrect, onDeleteQuestion }) {
   );
 }
 
-export default function CreateGroupStep2({ navigation }) {
-  const [questions, setQuestions] = useState(INITIAL_QUESTIONS);
+export default function CreateGroupStep2({ navigation, route }) {
+  const draft = route?.params?.draft ?? {};
+  const [questions, setQuestions] = useState([blankQuestion()]);
+  const [suggesting, setSuggesting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const setCorrect = (qIdx, optIdx) => {
-    setQuestions(qs =>
-      qs.map((q, i) => i === qIdx ? { ...q, correct: optIdx } : q)
-    );
-  };
+  const updateQuestion = (idx, patch) =>
+    setQuestions(qs => qs.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
 
-  const deleteQuestion = (idx) =>
+  const deleteQuestion = idx =>
     setQuestions(qs => qs.filter((_, i) => i !== idx));
 
   const addQuestion = () => {
-    if (questions.length >= 8) return;
-    setQuestions(qs => [...qs, {
-      id: `q${Date.now()}`,
-      text: '',
-      options: ['Option A', 'Option B', 'Option C', 'Option D'],
-      correct: null,
-    }]);
+    if (questions.length >= MAX_QUESTIONS) return;
+    setQuestions(qs => [...qs, blankQuestion()]);
+  };
+
+  const suggest = async () => {
+    const room = MAX_QUESTIONS - questions.filter(q => q.text.trim()).length;
+    if (room <= 0) return;
+    setSuggesting(true);
+    try {
+      const list = await suggestQuestions({
+        topic: draft.name,
+        interests: draft.interestNames,
+        count: Math.min(5, room),
+      });
+      const suggested = (list ?? []).map(s => ({
+        ...blankQuestion(),
+        text: s.question,
+        options: [...s.options, ...Array(OPTION_SLOTS).fill('')].slice(0, OPTION_SLOTS),
+        correct: s.correctIndex,
+      }));
+      if (!suggested.length) {
+        Alert.alert('No suggestions', 'Try again, or write your own.');
+        return;
+      }
+      // Replace untouched blank cards, keep anything the creator already wrote.
+      setQuestions(qs => [...qs.filter(q => q.text.trim()), ...suggested].slice(0, MAX_QUESTIONS));
+    } catch (e) {
+      Alert.alert('Suggestions unavailable', e.message);
+    } finally {
+      setSuggesting(false);
+    }
+  };
+
+  const submit = async () => {
+    const problem = validate(questions);
+    if (problem) {
+      Alert.alert('Almost there', problem);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const circle = await createCircle({
+        name: draft.name,
+        description: draft.description,
+        photo: draft.photo,
+        interestIds: draft.interestIds,
+        questions: questions.map(toPayload),
+      });
+      reconnectSocket(); // join the new circle's chat room
+      navigation?.reset?.({
+        index: 1,
+        routes: [
+          { name: 'Main' },
+          { name: 'GroupChat', params: { circleId: circle.id, groupName: circle.name } },
+        ],
+      });
+    } catch (e) {
+      Alert.alert('Could not create circle', e.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.inner} bounces={false}>
-        <View style={styles.header}>
-          <BackButton onPress={() => navigation?.goBack()} />
-          <StepDots count={4} activeIndex={1} style={styles.stepDots} />
-          <Text style={styles.stepCount}>2 / 4</Text>
-        </View>
+    <Screen>
+      <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <BackButton onPress={() => navigation?.goBack()} />
+            <StepDots count={2} activeIndex={1} style={styles.stepDots} />
+            <Text style={styles.stepCount}>2 / 2</Text>
+          </View>
 
-        <Text style={styles.eyebrow}>Premier League Nerds</Text>
-        <Text style={styles.title}>Write the quiz.</Text>
-        <Text style={styles.sub}>
-          Personal taste, not trivia. For each question, mark the one answer you're looking for.
-        </Text>
+          <Text style={styles.eyebrow}>{draft.name ?? 'New circle'}</Text>
+          <Text style={styles.title}>Write the quiz.</Text>
+          <Text style={styles.sub}>
+            Personal taste, not trivia. For each question, mark the one answer you're looking for.
+          </Text>
 
-        {questions.map((q, i) => (
-          <QuestionCard key={q.id} q={q} index={i} onSetCorrect={setCorrect} onDeleteQuestion={deleteQuestion} />
-        ))}
+          <TouchableOpacity style={styles.aiBtn} onPress={suggest} disabled={suggesting}>
+            {suggesting
+              ? <ActivityIndicator color={colors.goldText} />
+              : <Text style={styles.aiBtnText}>✦ Suggest questions with AI</Text>}
+          </TouchableOpacity>
 
-        {/* Add question CTA */}
-        <TouchableOpacity style={styles.addBtn} onPress={addQuestion}>
-          <Text style={styles.addBtnText}>+ Add question · {questions.length} of 8</Text>
-        </TouchableOpacity>
+          {questions.map((q, i) => (
+            <QuestionCard key={q.id} q={q} index={i} onChange={updateQuestion} onDeleteQuestion={deleteQuestion} />
+          ))}
 
-        <GradientButton
-          title="Open the circle"
-          onPress={() => navigation?.goBack()}
-          style={{ marginBottom: 32 }}
-        />
-      </ScrollView>
-    </View>
+          {/* Add question CTA */}
+          <TouchableOpacity style={styles.addBtn} onPress={addQuestion}>
+            <Text style={styles.addBtnText}>+ Add question · {questions.length} of {MAX_QUESTIONS}</Text>
+          </TouchableOpacity>
+
+          {submitting ? (
+            <ActivityIndicator color={colors.gold} style={styles.submitting} />
+          ) : (
+            <GradientButton title="Open the circle" onPress={submit} style={styles.submitBtn} />
+          )}
+        </ScrollView>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  inner: { padding: 28, paddingTop: 56, paddingBottom: 30 },
+  inner: { padding: 28, paddingTop: 12, paddingBottom: 30 },
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 36 },
   stepDots: { flex: 1 },
@@ -137,6 +226,17 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: typography.display, fontSize: 26, fontWeight: '500', color: colors.ink, marginTop: 6 },
   sub: { fontFamily: typography.body, fontSize: 13, color: 'rgba(32,33,30,0.5)', lineHeight: 20, marginTop: 6, marginBottom: 20 },
+
+  aiBtn: {
+    paddingVertical: 12,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(199,162,76,0.08)',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  aiBtnText: { fontFamily: typography.body, fontSize: 12.5, fontWeight: '600', color: colors.goldText },
 
   qCard: {
     backgroundColor: colors.card,
@@ -160,7 +260,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   qText: { fontFamily: typography.body, fontSize: 14, color: colors.ink },
-  qPlaceholder: { fontFamily: typography.body, fontSize: 14, color: 'rgba(32,33,30,0.35)' },
 
   optList: { gap: 8 },
   optRow: {
@@ -176,8 +275,10 @@ const styles = StyleSheet.create({
   },
   optDotSel: { borderColor: colors.gold },
   optDotFill: { width: 11, height: 11, borderRadius: 5.5, backgroundColor: colors.gold },
-  optText: { fontFamily: typography.body, flex: 1, fontSize: 13.5, color: colors.ink },
-  optTextEmpty: { color: 'rgba(32,33,30,0.35)' },
+  optText: {
+    fontFamily: typography.body, flex: 1, fontSize: 13.5, color: colors.ink,
+    paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(32,33,30,0.08)',
+  },
 
   optHint: { fontFamily: typography.body, fontSize: 11, color: 'rgba(32,33,30,0.4)', marginTop: 8 },
 
@@ -193,4 +294,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   addBtnText: { fontFamily: typography.body, fontSize: 12.5, fontWeight: '600', color: 'rgba(32,33,30,0.55)' },
+
+  submitBtn: { marginBottom: 32 },
+  submitting: { paddingVertical: 16, marginBottom: 32 },
 });

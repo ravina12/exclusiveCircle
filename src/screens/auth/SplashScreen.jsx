@@ -4,7 +4,7 @@ import {
   View, Text, StyleSheet, Animated, Easing,
 } from 'react-native';
 import { colors, typography } from '../../theme';
-import { CrownIcon } from '../../components/common';
+import { CrownIcon, Screen } from '../../components/common';
 import { getStoredTokens, clearTokens, isSessionExpired, updateLastActive } from '../../services/authStorage';
 import { refreshAccessToken, authStore } from '../../services/api';
 
@@ -56,23 +56,25 @@ export default function SplashScreen({ navigation }) {
   const barWidth = barAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0%', '80%', '0%'] });
 
   return (
-    <View style={styles.container}>
-      <Animated.View style={[styles.inner, { opacity: fadeAnim }]}>
-        <View style={{ flex: 1.1 }} />
+    <Screen dark>
+      <View style={styles.container}>
+        <Animated.View style={[styles.inner, { opacity: fadeAnim }]}>
+          <View style={{ flex: 1.1 }} />
 
-        <CrownIcon size={46} color={colors.gold} />
+          <CrownIcon size={46} color={colors.gold} />
 
-        <Text style={styles.wordmark}>Exclusive Circle</Text>
-        <Text style={styles.tagline}>A quieter kind of circle</Text>
-        <Text style={styles.quote}>Make things with the few people who get you.</Text>
+          <Text style={styles.wordmark}>Exclusive Circle</Text>
+          <Text style={styles.tagline}>A quieter kind of circle</Text>
+          <Text style={styles.quote}>Make things with the few people who get you.</Text>
 
-        <View style={{ flex: 1.4 }} />
+          <View style={{ flex: 1.4 }} />
 
-        <View style={styles.barTrack}>
-          <Animated.View style={[styles.barFill, { width: barWidth }]} />
-        </View>
-      </Animated.View>
-    </View>
+          <View style={styles.barTrack}>
+            <Animated.View style={[styles.barFill, { width: barWidth }]} />
+          </View>
+        </Animated.View>
+      </View>
+    </Screen>
   );
 }
 

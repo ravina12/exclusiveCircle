@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { colors, typography } from '../../theme';
-import { BackButton, GradientButton, CrownIcon, AvatarBox } from '../../components/common';
+import { BackButton, GradientButton, CrownIcon, AvatarBox, Screen } from '../../components/common';
 
 const RESULTS = [
   { rank: 1,    id: '3', g: 2, name: 'Sam',   votes: 15, ap: 10 },
@@ -20,83 +20,85 @@ const me     = RESULTS.find(r => r.isYou);
 
 export default function WarResultsScreen({ navigation }) {
   return (
-    <View style={s.root}>
-      {/* Header */}
-      <View style={s.header}>
-        <BackButton dark onPress={() => navigation?.goBack()} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.headerLabel}>War results</Text>
-          <Text style={s.headerSub}>Premier League Nerds</Text>
+    <Screen dark>
+      <View style={s.root}>
+        {/* Header */}
+        <View style={s.header}>
+          <BackButton dark onPress={() => navigation?.goBack()} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.headerLabel}>War results</Text>
+            <Text style={s.headerSub}>Premier League Nerds</Text>
+          </View>
+          <View style={s.finalBadge}>
+            <Text style={s.finalBadgeText}>Final</Text>
+          </View>
         </View>
-        <View style={s.finalBadge}>
-          <Text style={s.finalBadgeText}>Final</Text>
-        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
+
+          {/* Winner card */}
+          <View style={s.winnerCard}>
+            <Text style={s.warOverLabel}>War over</Text>
+            <View style={s.crownRow}>
+              <CrownIcon size={16} />
+              <Text style={s.crownLabel}>Winner</Text>
+            </View>
+            <AvatarBox gradientIndex={winner.g} size={72} borderRadius={22} bordered />
+            <Text style={s.winnerName}>{winner.name}</Text>
+            <View style={s.winnerStats}>
+              <View style={s.stat}>
+                <Text style={s.statValue}>{winner.votes}</Text>
+                <Text style={s.statLabel}>VOTES</Text>
+              </View>
+              <View style={s.statDivider} />
+              <View style={s.stat}>
+                <Text style={[s.statValue, { color: colors.gold }]}>+{winner.ap}</Text>
+                <Text style={s.statLabel}>AP EARNED</Text>
+              </View>
+            </View>
+          </View>
+
+          {/* My result */}
+          {me && (
+            <View style={s.myCard}>
+              <Text style={s.myCardLabel}>YOUR RESULT</Text>
+              <View style={s.myRow}>
+                <Text style={s.myRank}>#{me.rank}</Text>
+                <AvatarBox gradientIndex={me.g} size={38} borderRadius={12} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.myName}>You</Text>
+                  <Text style={s.myVotes}>{me.votes} votes received</Text>
+                </View>
+                <View style={s.apBadge}>
+                  <Text style={s.apBadgeText}>+{me.ap} AP</Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {/* Leaderboard */}
+          <View style={s.section}>
+            <Text style={s.sectionLabel}>LEADERBOARD</Text>
+            <View style={s.leaderboard}>
+              {RESULTS.filter(r => r.rank !== null).map(r => (
+                <LeaderRow key={r.id} result={r} />
+              ))}
+              <View style={s.noSubmitDivider}>
+                <View style={s.divLine} />
+                <Text style={s.divText}>DID NOT SUBMIT</Text>
+                <View style={s.divLine} />
+              </View>
+              {RESULTS.filter(r => r.rank === null).map(r => (
+                <LeaderRow key={r.id} result={r} noSubmit />
+              ))}
+            </View>
+          </View>
+
+          <GradientButton title="Back to circle" onPress={() => navigation?.navigate('Main')} />
+
+        </ScrollView>
       </View>
-
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-
-        {/* Winner card */}
-        <View style={s.winnerCard}>
-          <Text style={s.warOverLabel}>War over</Text>
-          <View style={s.crownRow}>
-            <CrownIcon size={16} />
-            <Text style={s.crownLabel}>Winner</Text>
-          </View>
-          <AvatarBox gradientIndex={winner.g} size={72} borderRadius={22} bordered />
-          <Text style={s.winnerName}>{winner.name}</Text>
-          <View style={s.winnerStats}>
-            <View style={s.stat}>
-              <Text style={s.statValue}>{winner.votes}</Text>
-              <Text style={s.statLabel}>VOTES</Text>
-            </View>
-            <View style={s.statDivider} />
-            <View style={s.stat}>
-              <Text style={[s.statValue, { color: colors.gold }]}>+{winner.ap}</Text>
-              <Text style={s.statLabel}>AP EARNED</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* My result */}
-        {me && (
-          <View style={s.myCard}>
-            <Text style={s.myCardLabel}>YOUR RESULT</Text>
-            <View style={s.myRow}>
-              <Text style={s.myRank}>#{me.rank}</Text>
-              <AvatarBox gradientIndex={me.g} size={38} borderRadius={12} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.myName}>You</Text>
-                <Text style={s.myVotes}>{me.votes} votes received</Text>
-              </View>
-              <View style={s.apBadge}>
-                <Text style={s.apBadgeText}>+{me.ap} AP</Text>
-              </View>
-            </View>
-          </View>
-        )}
-
-        {/* Leaderboard */}
-        <View style={s.section}>
-          <Text style={s.sectionLabel}>LEADERBOARD</Text>
-          <View style={s.leaderboard}>
-            {RESULTS.filter(r => r.rank !== null).map(r => (
-              <LeaderRow key={r.id} result={r} />
-            ))}
-            <View style={s.noSubmitDivider}>
-              <View style={s.divLine} />
-              <Text style={s.divText}>DID NOT SUBMIT</Text>
-              <View style={s.divLine} />
-            </View>
-            {RESULTS.filter(r => r.rank === null).map(r => (
-              <LeaderRow key={r.id} result={r} noSubmit />
-            ))}
-          </View>
-        </View>
-
-        <GradientButton title="Back to circle" onPress={() => navigation?.navigate('Main')} />
-
-      </ScrollView>
-    </View>
+    </Screen>
   );
 }
 
@@ -142,7 +144,7 @@ const s = StyleSheet.create({
 
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingTop: 58, paddingBottom: 14,
+    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14,
     borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.08)',
   },
   headerLabel:    { fontFamily: typography.body, fontSize: 12, color: colors.gold, letterSpacing: 2, fontWeight: '600' },

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { colors, typography } from '../../theme';
-import { BackButton, GradientButton, AvatarBox, CameraIcon, CheckIcon, LockIcon } from '../../components/common';
+import { BackButton, GradientButton, AvatarBox, CameraIcon, CheckIcon, LockIcon, Screen } from '../../components/common';
 
 const OTHERS_SUBMITTED = [
   { id: '2', g: 1 },
@@ -20,95 +20,97 @@ export default function UploadPhaseScreen({ navigation }) {
   };
 
   return (
-    <View style={s.root}>
-      {/* Header */}
-      <View style={s.header}>
-        <BackButton dark onPress={() => navigation?.goBack()} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.headerLabel}>Upload phase</Text>
-          <Text style={s.headerTimer}>23:14:06 remaining</Text>
-        </View>
-        <View style={s.timerPill}>
-          <Text style={s.timerPillText}>24H</Text>
-        </View>
-      </View>
-
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-
-        {/* Prompt banner */}
-        <View style={s.promptBanner}>
-          <Text style={s.promptBannerLabel}>CHALLENGE</Text>
-          <Text style={s.promptBannerText}>"Best sunset you saw today"</Text>
+    <Screen dark>
+      <View style={s.root}>
+        {/* Header */}
+        <View style={s.header}>
+          <BackButton dark onPress={() => navigation?.goBack()} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.headerLabel}>Upload phase</Text>
+            <Text style={s.headerTimer}>23:14:06 remaining</Text>
+          </View>
+          <View style={s.timerPill}>
+            <Text style={s.timerPillText}>24H</Text>
+          </View>
         </View>
 
-        {/* Upload area */}
-        <View style={s.section}>
-          <Text style={s.sectionLabel}>YOUR CAPTURE</Text>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
 
-          {!photoReady ? (
-            <TouchableOpacity style={s.uploadBox} onPress={() => setPhotoReady(true)} activeOpacity={0.75}>
-              <CameraIcon size={32} color="rgba(245,242,234,0.4)" />
-              <Text style={s.uploadTitle}>Tap to choose a photo</Text>
-              <Text style={s.uploadSub}>or take a new one</Text>
-              <View style={s.uploadBtnPill}>
-                <Text style={s.uploadBtnText}>Select photo</Text>
-              </View>
-            </TouchableOpacity>
-          ) : (
-            <View style={s.previewBox}>
-              <AvatarBox gradientIndex={0} size={220} style={s.photoPlaceholder} />
-              <TouchableOpacity onPress={() => setPhotoReady(false)} style={s.changePhotoRow}>
-                <Text style={s.changePhotoText}>Change photo</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
+          {/* Prompt banner */}
+          <View style={s.promptBanner}>
+            <Text style={s.promptBannerLabel}>CHALLENGE</Text>
+            <Text style={s.promptBannerText}>"Best sunset you saw today"</Text>
+          </View>
 
-        {/* Others (locked until voting) */}
-        <View style={s.section}>
-          <Text style={s.sectionLabel}>OTHER SUBMISSIONS · {OTHERS_SUBMITTED.length} of 7</Text>
-          <View style={s.othersRow}>
-            {OTHERS_SUBMITTED.map(m => (
-              <View key={m.id} style={s.blurCard}>
-                <AvatarBox gradientIndex={m.g} size={72} borderRadius={14} style={StyleSheet.absoluteFill} />
-                <View style={s.blurOverlay}>
-                  <LockIcon size={16} color="rgba(245,242,234,0.6)" />
+          {/* Upload area */}
+          <View style={s.section}>
+            <Text style={s.sectionLabel}>YOUR CAPTURE</Text>
+
+            {!photoReady ? (
+              <TouchableOpacity style={s.uploadBox} onPress={() => setPhotoReady(true)} activeOpacity={0.75}>
+                <CameraIcon size={32} color="rgba(245,242,234,0.4)" />
+                <Text style={s.uploadTitle}>Tap to choose a photo</Text>
+                <Text style={s.uploadSub}>or take a new one</Text>
+                <View style={s.uploadBtnPill}>
+                  <Text style={s.uploadBtnText}>Select photo</Text>
                 </View>
+              </TouchableOpacity>
+            ) : (
+              <View style={s.previewBox}>
+                <AvatarBox gradientIndex={0} size={220} style={s.photoPlaceholder} />
+                <TouchableOpacity onPress={() => setPhotoReady(false)} style={s.changePhotoRow}>
+                  <Text style={s.changePhotoText}>Change photo</Text>
+                </TouchableOpacity>
               </View>
-            ))}
-            <View style={[s.blurCard, s.blurCardMore]}>
-              <Text style={s.moreCount}>+4</Text>
-              <Text style={s.moreLabel}>more</Text>
+            )}
+          </View>
+
+          {/* Others (locked until voting) */}
+          <View style={s.section}>
+            <Text style={s.sectionLabel}>OTHER SUBMISSIONS · {OTHERS_SUBMITTED.length} of 7</Text>
+            <View style={s.othersRow}>
+              {OTHERS_SUBMITTED.map(m => (
+                <View key={m.id} style={s.blurCard}>
+                  <AvatarBox gradientIndex={m.g} size={72} borderRadius={14} style={StyleSheet.absoluteFill} />
+                  <View style={s.blurOverlay}>
+                    <LockIcon size={16} color="rgba(245,242,234,0.6)" />
+                  </View>
+                </View>
+              ))}
+              <View style={[s.blurCard, s.blurCardMore]}>
+                <Text style={s.moreCount}>+4</Text>
+                <Text style={s.moreLabel}>more</Text>
+              </View>
+            </View>
+            <View style={s.hiddenNote}>
+              <LockIcon size={12} />
+              <Text style={s.hiddenNoteText}>Revealed when voting begins</Text>
             </View>
           </View>
-          <View style={s.hiddenNote}>
-            <LockIcon size={12} />
-            <Text style={s.hiddenNoteText}>Revealed when voting begins</Text>
-          </View>
-        </View>
 
-        {/* Submit */}
-        {submitted ? (
-          <View style={s.successCard}>
-            <CheckIcon size={22} color={colors.gold} />
-            <Text style={s.successText}>Capture submitted!</Text>
-            <Text style={s.successSub}>Returning to war hub…</Text>
-          </View>
-        ) : (
-          <>
-            <GradientButton
-              title="Submit capture"
-              onPress={handleSubmit}
-              disabled={!photoReady}
-            />
-            {!photoReady && (
-              <Text style={s.submitHint}>Select a photo first</Text>
-            )}
-          </>
-        )}
+          {/* Submit */}
+          {submitted ? (
+            <View style={s.successCard}>
+              <CheckIcon size={22} color={colors.gold} />
+              <Text style={s.successText}>Capture submitted!</Text>
+              <Text style={s.successSub}>Returning to war hub…</Text>
+            </View>
+          ) : (
+            <>
+              <GradientButton
+                title="Submit capture"
+                onPress={handleSubmit}
+                disabled={!photoReady}
+              />
+              {!photoReady && (
+                <Text style={s.submitHint}>Select a photo first</Text>
+              )}
+            </>
+          )}
 
-      </ScrollView>
-    </View>
+        </ScrollView>
+      </View>
+    </Screen>
   );
 }
 
@@ -117,7 +119,7 @@ const s = StyleSheet.create({
 
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingTop: 58, paddingBottom: 14,
+    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14,
     borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.08)',
   },
   headerLabel:   { fontFamily: typography.body, fontSize: 11, color: colors.gold, letterSpacing: 2, fontWeight: '600' },

@@ -1,125 +1,218 @@
 // src/screens/chats/GroupChatScreen.jsx
-import React from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
+  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Image,
+  ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, typography } from '../../theme';
-import { AvatarBox, BackButton, SendIcon, AttachIcon, MembersIcon } from '../../components/common';
+import {
+  AvatarBox, BackButton, SendIcon, AttachIcon, MembersIcon, Screen, gradientFor,
+} from '../../components/common';
+import { getCircle, getCircleMembers, getMessages, getMe } from '../../services/api';
+import { getSocket, onMessage, sendMessage, sendPhotoMessage } from '../../services/socket';
+import { pickAndUpload } from '../../services/cloudinaryService';
+
+const PAGE_SIZE = 30;
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function PinnedBanner() {
-  return (
-    <View style={styles.pinBar}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={styles.pinLabelRow}>
-          <View style={styles.pinDot} />
-          <Text style={styles.pinLabel}>Sports News</Text>
-        </View>
-        <Text style={styles.pinHeadline} numberOfLines={1}>
-          Man City 3–1 Arsenal: Haaland double seals win
-        </Text>
-      </View>
-      <View style={styles.pinBadge}>
-        <Text style={styles.pinBadgeText}>New</Text>
-      </View>
-    </View>
-  );
-}
-
-const MESSAGES = [
-  { id: 's1', type: 'system', text: 'Riya joined the circle' },
-  {
-    id: '1', type: 'msg', sender: 'Riya',
-    text: 'Did anyone watch the match last night?',
-    own: false, g: 1,
-  },
-  {
-    id: '2', type: 'msg', sender: 'Sam',
-    text: 'Haaland was absolutely unreal',
-    own: false, g: 2,
-  },
-  {
-    id: '3', type: 'msg',
-    text: 'Top 3 PL striker ever, no debate',
-    own: true, g: 0,
-  },
-  { id: 's2', type: 'system', text: 'Alex won the Capture Challenge!', accent: true },
-];
-
-function MessageItem({ item }) {
-  if (item.type === 'system') {
+function MessageItem({ item, own, senderName }) {
+  if (item.type === 'SYSTEM') {
     return (
       <View style={styles.sysWrap}>
-        <Text style={[styles.sysText, item.accent && styles.sysAccent]}>
-          {item.text}
-        </Text>
+        <Text style={styles.sysText}>{item.text}</Text>
       </View>
     );
   }
   return (
-    <View style={[styles.msgWrap, item.own && styles.msgWrapOwn]}>
-      {!item.own && <Text style={styles.msgSender}>{item.sender}</Text>}
-      <View style={[styles.msgBubble, item.own && styles.msgBubbleOwn]}>
-        <Text style={[styles.msgText, item.own && styles.msgTextOwn]}>{item.text}</Text>
-      </View>
+    <View style={[styles.msgWrap, own && styles.msgWrapOwn]}>
+      {!own && <Text style={styles.msgSender}>{senderName}</Text>}
+      {item.type === 'PHOTO' ? (
+        <Image source={{ uri: item.photoUrl }} style={styles.msgPhoto} />
+      ) : (
+        <View style={[styles.msgBubble, own && styles.msgBubbleOwn]}>
+          <Text style={[styles.msgText, own && styles.msgTextOwn]}>{item.text}</Text>
+        </View>
+      )}
     </View>
   );
 }
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function GroupChatScreen({ navigation, route }) {
-  const groupName = route?.params?.groupName ?? 'Premier League Nerds';
+  const circleId = route?.params?.circleId;
   const insets = useSafeAreaInsets();
 
+  const [circle, setCircle] = useState(null);
+  const [members, setMembers] = useState({}); // userId → member
+  const [meId, setMeId] = useState(null);
+  const [messages, setMessages] = useState([]); // newest first (inverted list)
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [text, setText] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const membersRefetching = useRef(false);
+
+  const groupName = circle?.name ?? route?.params?.groupName ?? 'Circle';
+
+  const loadMembers = useCallback(async () => {
+    const list = await getCircleMembers(circleId);
+    setMembers(Object.fromEntries((list ?? []).map(m => [m.userId, m])));
+  }, [circleId]);
+
+  // Initial load: circle info, members, current user, latest messages
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [c, , me, page] = await Promise.all([
+          getCircle(circleId),
+          loadMembers(),
+          getMe(),
+          getMessages(circleId, { limit: PAGE_SIZE }),
+        ]);
+        if (cancelled) return;
+        setCircle(c);
+        setMeId(me?.id ?? null);
+        setMessages(page?.items ?? []);
+        setNextCursor(page?.nextCursor ?? null);
+      } catch (e) {
+        if (!cancelled) Alert.alert('Could not open chat', e.message, [{ text: 'OK', onPress: () => navigation?.goBack() }]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [circleId, loadMembers, navigation]);
+
+  // Live messages
+  useEffect(() => {
+    const unsubscribe = onMessage(msg => {
+      if (msg.circleId !== circleId) return;
+      setMessages(prev => (prev.some(m => m.id === msg.id) ? prev : [msg, ...prev]));
+    });
+    const socket = getSocket();
+    const onError = err => {
+      if (err?.message && err.message !== 'Unauthorized') Alert.alert('Message not sent', err.message);
+    };
+    socket.on('exception', onError);
+    return () => {
+      unsubscribe();
+      socket.off('exception', onError);
+    };
+  }, [circleId]);
+
+  // Someone who joined after we loaded the member list — refresh it once.
+  useEffect(() => {
+    const unknown = messages.some(m => m.senderId && !members[m.senderId]);
+    if (unknown && !membersRefetching.current) {
+      membersRefetching.current = true;
+      loadMembers().catch(() => {}).finally(() => { membersRefetching.current = false; });
+    }
+  }, [messages, members, loadMembers]);
+
+  const loadOlder = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await getMessages(circleId, { cursor: nextCursor, limit: PAGE_SIZE });
+      setMessages(prev => [...prev, ...(page?.items ?? []).filter(m => !prev.some(p => p.id === m.id))]);
+      setNextCursor(page?.nextCursor ?? null);
+    } catch {} finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const send = () => {
+    const body = text.trim();
+    if (!body) return;
+    sendMessage(circleId, body);
+    setText('');
+  };
+
+  const sendPhoto = async () => {
+    setUploading(true);
+    const result = await pickAndUpload('chat', false);
+    setUploading(false);
+    if (result.success) sendPhotoMessage(circleId, result.url);
+    else if (!result.cancelled) Alert.alert('Upload failed', result.error ?? 'Please try again.');
+  };
+
+  const memberCount = Object.keys(members).length || circle?.memberCount;
+
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <BackButton onPress={() => navigation?.goBack()} />
-        <AvatarBox gradientIndex={0} size={40} circular />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.headerName} numberOfLines={1}>{groupName}</Text>
-          <Text style={styles.headerMeta}>7 members</Text>
+    <Screen edges={['top']}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <BackButton onPress={() => navigation?.goBack()} />
+          <AvatarBox gradientIndex={gradientFor(circleId)} uri={circle?.photo} size={40} circular />
+          <View style={styles.headerInfo}>
+            <Text style={styles.headerName} numberOfLines={1}>{groupName}</Text>
+            <Text style={styles.headerMeta}>{memberCount ? `${memberCount} members` : ' '}</Text>
+          </View>
+          <TouchableOpacity onPress={() => navigation?.navigate('StartCaptureWar')} style={styles.warBtn}>
+            <MembersIcon size={16} color={colors.dark} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => navigation?.navigate('StartCaptureWar')} style={styles.warBtn}>
-          <MembersIcon size={16} color={colors.dark} />
-        </TouchableOpacity>
-      </View>
 
-      {/* Pinned: News feed */}
-      <PinnedBanner />
+        {/* Messages */}
+        {loading ? (
+          <ActivityIndicator color={colors.gold} style={styles.loader} />
+        ) : (
+          <FlatList
+            data={messages}
+            inverted
+            keyExtractor={i => i.id}
+            renderItem={({ item }) => (
+              <MessageItem
+                item={item}
+                own={!!meId && item.senderId === meId}
+                senderName={members[item.senderId]?.displayName ?? members[item.senderId]?.userTag ?? 'Member'}
+              />
+            )}
+            contentContainerStyle={styles.msgs}
+            style={styles.list}
+            onEndReached={loadOlder}
+            onEndReachedThreshold={0.3}
+            ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.gold} /> : null}
+            keyboardShouldPersistTaps="handled"
+          />
+        )}
 
-      {/* Messages */}
-      <FlatList
-        data={MESSAGES}
-        keyExtractor={i => i.id}
-        renderItem={({ item }) => <MessageItem item={item} />}
-        contentContainerStyle={styles.msgs}
-        style={{ flex: 1 }}
-      />
-
-      {/* Input bar */}
-      <View style={[styles.inputBar, { paddingBottom: 10 + insets.bottom }]}>
-        <TouchableOpacity style={styles.attachBtn}>
-          <AttachIcon />
-        </TouchableOpacity>
-        <TextInput
-          placeholder="Message the circle…"
-          placeholderTextColor={colors.goldText}
-          style={styles.inputField}
-        />
-        <TouchableOpacity style={styles.sendBtn}>
-          <SendIcon />
-        </TouchableOpacity>
-      </View>
-    </View>
+        {/* Input bar */}
+        <View style={[styles.inputBar, { paddingBottom: 10 + insets.bottom }]}>
+          <TouchableOpacity style={styles.attachBtn} onPress={sendPhoto} disabled={uploading}>
+            {uploading ? <ActivityIndicator size="small" color={colors.gold} /> : <AttachIcon />}
+          </TouchableOpacity>
+          <TextInput
+            placeholder="Message the circle…"
+            placeholderTextColor={colors.goldText}
+            style={styles.inputField}
+            value={text}
+            onChangeText={setText}
+            maxLength={2000}
+            onSubmitEditing={send}
+            returnKeyType="send"
+          />
+          <TouchableOpacity style={styles.sendBtn} onPress={send}>
+            <SendIcon />
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
+  loader: { flex: 1 },
+  list: { flex: 1 },
 
   // Header
   header: {
@@ -127,11 +220,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 16,
-    paddingTop: 58,
+    paddingTop: 14,
     paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(32,33,30,0.08)',
   },
+  headerInfo: { flex: 1, minWidth: 0 },
   headerName: { fontFamily: typography.body, fontSize: 15, fontWeight: '600', color: colors.ink },
   headerMeta: { fontFamily: typography.body, fontSize: 11.5, color: 'rgba(32,33,30,0.45)', marginTop: 1 },
   warBtn: {
@@ -139,29 +233,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card, borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.12)',
     alignItems: 'center', justifyContent: 'center',
   },
-
-  // Pinned banner
-  pinBar: {
-    marginHorizontal: 0,
-    backgroundColor: colors.dark,
-    padding: 12,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  pinLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pinDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.gold },
-  pinLabel: {
-    fontFamily: typography.body, fontSize: 10, fontWeight: '600',
-    letterSpacing: 1.6, textTransform: 'uppercase', color: colors.gold,
-  },
-  pinHeadline: { fontFamily: typography.display, fontSize: 15, color: colors.cream, marginTop: 4 },
-  pinBadge: {
-    backgroundColor: colors.gold, borderRadius: 999,
-    paddingHorizontal: 9, paddingVertical: 4, flexShrink: 0,
-  },
-  pinBadgeText: { fontFamily: typography.body, fontSize: 10, fontWeight: '600', color: colors.dark },
 
   // Messages
   msgs: { paddingHorizontal: 18, paddingVertical: 16, gap: 10 },
@@ -185,9 +256,9 @@ const styles = StyleSheet.create({
   },
   msgText: { fontFamily: typography.body, fontSize: 14, color: colors.ink, lineHeight: 20 },
   msgTextOwn: { color: colors.cream },
+  msgPhoto: { width: 220, height: 220, borderRadius: 16, backgroundColor: 'rgba(32,33,30,0.06)' },
   sysWrap: { alignItems: 'center', paddingVertical: 2 },
   sysText: { fontFamily: typography.body, fontSize: 11.5, color: 'rgba(32,33,30,0.42)', textAlign: 'center' },
-  sysAccent: { color: colors.goldText },
 
   // Input
   inputBar: {

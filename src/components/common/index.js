@@ -1,8 +1,10 @@
 // ─── Exclusive Circle · shared UI primitives ──────────────────────────────
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, TextInput,
+  View, Text, TouchableOpacity, StyleSheet, TextInput, StatusBar, Platform, Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import {
   colors, spacing, radius, typography, border, shadow, avatarGradients,
@@ -10,6 +12,33 @@ import {
 import { BackIcon, ChevronRightIcon } from './icons';
 
 export * from './icons';
+
+// ─── Screen root ──────────────────────────────────────────────────────────
+// Every screen renders inside this. The background bleeds under the status
+// bar / notch and Android nav buttons, while content is padded by the real
+// safe-area insets. `edges` picks which sides get inset padding — tab screens
+// pass ['top'] since the tab bar already handles the bottom inset.
+// `dark` switches status-bar icons to light for dark-surface screens.
+export function Screen({ children, style, edges = ['top', 'bottom'], dark = false }) {
+  useFocusEffect(
+    useCallback(() => {
+      StatusBar.setBarStyle(dark ? 'light-content' : 'dark-content', true);
+      if (Platform.OS === 'android') {
+        StatusBar.setTranslucent(true);
+        StatusBar.setBackgroundColor('transparent');
+      }
+    }, [dark]),
+  );
+
+  return (
+    <SafeAreaView
+      edges={edges}
+      style={[{ flex: 1, backgroundColor: dark ? colors.dark : colors.bg }, style]}
+    >
+      {children}
+    </SafeAreaView>
+  );
+}
 
 // ─── Text primitives ──────────────────────────────────────────────────────
 export function MonoText({ children, style }) {
@@ -116,8 +145,20 @@ export function Card({ children, style }) {
 }
 
 // ─── Avatar (warm gradient placeholder, no photo) ──────────────────────────
-export function AvatarBox({ size = 50, borderRadius = 16, gradientIndex = 0, style, circular }) {
+// Pass `uri` to show a photo; falls back to the gradient placeholder.
+export function AvatarBox({ size = 50, borderRadius = 16, gradientIndex = 0, style, circular, uri }) {
   const g = avatarGradients[gradientIndex % avatarGradients.length];
+  if (uri) {
+    return (
+      <Image
+        source={{ uri }}
+        style={[
+          { width: size, height: size, borderRadius: circular ? size / 2 : borderRadius, backgroundColor: g[0] },
+          style,
+        ]}
+      />
+    );
+  }
   return (
     <LinearGradient
       colors={g}
@@ -190,6 +231,13 @@ export function StepDots({ count, activeIndex, style }) {
 // Kept as a no-op so any stray import doesn't break the build.
 export function FakeStatusBar() {
   return null;
+}
+
+// Stable gradient index from an id string, so placeholder colours don't shuffle.
+export function gradientFor(id = '') {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return Math.abs(h) % avatarGradients.length;
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────

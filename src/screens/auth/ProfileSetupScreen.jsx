@@ -16,7 +16,7 @@ import {
   ActionSheetIOS,
 } from 'react-native';
 import { colors, spacing, typography } from '../../theme';
-import { StepDots, BackButton, CheckIcon, PlusIcon, LockIcon } from '../../components/common';
+import { StepDots, BackButton, CheckIcon, PlusIcon, LockIcon, Screen } from '../../components/common';
 import { fetchInterests, updateProfile } from '../../services/api';
 import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
 
@@ -257,248 +257,250 @@ export default function ProfileSetupScreen({ navigation }) {
     });
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      {/* ── Top nav ── */}
-      <View style={styles.topNav}>
-        <BackButton onPress={goBack} />
-        <StepDots count={STEPS.length} activeIndex={step} style={styles.stepDots} />
-        <Text style={styles.stepCount}>{step + 1} / {STEPS.length}</Text>
-      </View>
+    <Screen>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        {/* ── Top nav ── */}
+        <View style={styles.topNav}>
+          <BackButton onPress={goBack} />
+          <StepDots count={STEPS.length} activeIndex={step} style={styles.stepDots} />
+          <Text style={styles.stepCount}>{step + 1} / {STEPS.length}</Text>
+        </View>
 
-      <Text style={styles.eyebrow}>{current.eyebrow}</Text>
+        <Text style={styles.eyebrow}>{current.eyebrow}</Text>
 
-      {/* ── Step content ── */}
-      <Animated.View style={[styles.body, { opacity: fadeAnim }]}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          bounces={false}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.question}>{current.question}</Text>
-          <Text style={styles.hint}>{current.hint}</Text>
+        {/* ── Step content ── */}
+        <Animated.View style={[styles.body, { opacity: fadeAnim }]}>
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={styles.question}>{current.question}</Text>
+            <Text style={styles.hint}>{current.hint}</Text>
 
-          {/* ── Plain text input ── */}
-          {!current.isDob &&
-            !current.isGender &&
-            !current.isPhoto &&
-            !current.isInterests && (
+            {/* ── Plain text input ── */}
+            {!current.isDob &&
+              !current.isGender &&
+              !current.isPhoto &&
+              !current.isInterests && (
+                <>
+                  <Text style={styles.fieldLabel}>{current.id.toUpperCase()}</Text>
+                  <View
+                    style={[
+                      styles.inputWrap,
+                      current.multiline && styles.inputWrapTall,
+                    ]}
+                  >
+                    <TextInput
+                      style={[styles.input, current.multiline && styles.inputMulti]}
+                      placeholder={current.placeholder}
+                      placeholderTextColor={colors.goldText}
+                      value={current.id === 'bio' ? values.bio : values.name}
+                      onChangeText={text =>
+                        setValues(v => ({ ...v, [current.id]: text }))
+                      }
+                      autoFocus
+                      multiline={!!current.multiline}
+                      numberOfLines={current.multiline ? 4 : 1}
+                      returnKeyType={current.multiline ? 'default' : 'done'}
+                      onSubmitEditing={current.multiline ? undefined : goNext}
+                      selectionColor={colors.gold}
+                    />
+                  </View>
+                </>
+              )}
+
+            {/* ── Date of Birth ── */}
+            {current.isDob && (
               <>
-                <Text style={styles.fieldLabel}>{current.id.toUpperCase()}</Text>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    current.multiline && styles.inputWrapTall,
-                  ]}
-                >
-                  <TextInput
-                    style={[styles.input, current.multiline && styles.inputMulti]}
-                    placeholder={current.placeholder}
-                    placeholderTextColor={colors.goldText}
-                    value={current.id === 'bio' ? values.bio : values.name}
-                    onChangeText={text =>
-                      setValues(v => ({ ...v, [current.id]: text }))
-                    }
-                    autoFocus
-                    multiline={!!current.multiline}
-                    numberOfLines={current.multiline ? 4 : 1}
-                    returnKeyType={current.multiline ? 'default' : 'done'}
-                    onSubmitEditing={current.multiline ? undefined : goNext}
-                    selectionColor={colors.gold}
-                  />
+                <View style={styles.dobRow}>
+                  {/* Day */}
+                  <View style={styles.dobField}>
+                    <Text style={styles.dobLabel}>DAY</Text>
+                    <TextInput
+                      style={styles.dobInput}
+                      placeholder="DD"
+                      placeholderTextColor={colors.goldText}
+                      keyboardType="number-pad"
+                      maxLength={2}
+                      value={values.dob.day}
+                      onChangeText={handleDobDay}
+                      autoFocus
+                      selectionColor={colors.gold}
+                    />
+                  </View>
+
+                  {/* Month */}
+                  <View style={styles.dobField}>
+                    <Text style={styles.dobLabel}>MONTH</Text>
+                    <TextInput
+                      ref={monthRef}
+                      style={styles.dobInput}
+                      placeholder="MM"
+                      placeholderTextColor={colors.goldText}
+                      keyboardType="number-pad"
+                      maxLength={2}
+                      value={values.dob.month}
+                      onChangeText={handleDobMonth}
+                      selectionColor={colors.gold}
+                    />
+                  </View>
+
+                  {/* Year */}
+                  <View style={[styles.dobField, styles.dobFieldWide]}>
+                    <Text style={styles.dobLabel}>YEAR</Text>
+                    <TextInput
+                      ref={yearRef}
+                      style={styles.dobInput}
+                      placeholder="YYYY"
+                      placeholderTextColor={colors.goldText}
+                      keyboardType="number-pad"
+                      maxLength={4}
+                      value={values.dob.year}
+                      onChangeText={handleDobYear}
+                      selectionColor={colors.gold}
+                    />
+                  </View>
+                </View>
+                <View style={styles.privacyRow}>
+                  <LockIcon />
+                  <Text style={styles.privacyText}>
+                    Your birthdate stays private — it's used only to keep circles age-appropriate.
+                  </Text>
                 </View>
               </>
             )}
 
-          {/* ── Date of Birth ── */}
-          {current.isDob && (
-            <>
-              <View style={styles.dobRow}>
-                {/* Day */}
-                <View style={styles.dobField}>
-                  <Text style={styles.dobLabel}>DAY</Text>
-                  <TextInput
-                    style={styles.dobInput}
-                    placeholder="DD"
-                    placeholderTextColor={colors.goldText}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    value={values.dob.day}
-                    onChangeText={handleDobDay}
-                    autoFocus
-                    selectionColor={colors.gold}
-                  />
-                </View>
-
-                {/* Month */}
-                <View style={styles.dobField}>
-                  <Text style={styles.dobLabel}>MONTH</Text>
-                  <TextInput
-                    ref={monthRef}
-                    style={styles.dobInput}
-                    placeholder="MM"
-                    placeholderTextColor={colors.goldText}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    value={values.dob.month}
-                    onChangeText={handleDobMonth}
-                    selectionColor={colors.gold}
-                  />
-                </View>
-
-                {/* Year */}
-                <View style={[styles.dobField, styles.dobFieldWide]}>
-                  <Text style={styles.dobLabel}>YEAR</Text>
-                  <TextInput
-                    ref={yearRef}
-                    style={styles.dobInput}
-                    placeholder="YYYY"
-                    placeholderTextColor={colors.goldText}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    value={values.dob.year}
-                    onChangeText={handleDobYear}
-                    selectionColor={colors.gold}
-                  />
-                </View>
+            {/* ── Gender ── */}
+            {current.isGender && (
+              <View style={styles.genderRow}>
+                {GENDERS.map(g => {
+                  const sel = values.gender === g.id;
+                  return (
+                    <TouchableOpacity
+                      key={g.id}
+                      style={[styles.genderPill, sel && styles.genderPillSel]}
+                      onPress={() => setValues(v => ({ ...v, gender: g.id }))}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={[styles.genderPillText, sel && styles.genderPillTextSel]}>
+                        {g.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
-              <View style={styles.privacyRow}>
-                <LockIcon />
-                <Text style={styles.privacyText}>
-                  Your birthdate stays private — it's used only to keep circles age-appropriate.
+            )}
+
+            {/* ── Photo ── */}
+            {current.isPhoto && (
+              <View style={styles.photoWrap}>
+                <TouchableOpacity
+                  style={[styles.photoCircle, photoUrl && styles.photoCircleFilled]}
+                  activeOpacity={0.85}
+                  onPress={handlePhotoPress}
+                >
+                  {photoUploading ? (
+                    <ActivityIndicator color={colors.gold} />
+                  ) : photoUrl ? (
+                    <>
+                      <Image
+                        source={{ uri: getOptimisedUrl(photoUrl, 300, 300) }}
+                        style={styles.photoImage}
+                      />
+                      <View style={styles.photoCheckBadge}>
+                        <CheckIcon size={18} />
+                      </View>
+                    </>
+                  ) : (
+                    <PlusIcon size={30} color="rgba(32,33,30,0.4)" />
+                  )}
+                </TouchableOpacity>
+                <Text style={styles.photoLabel}>
+                  {photoUrl ? 'Tap to change' : 'Add photo'}
                 </Text>
               </View>
-            </>
-          )}
+            )}
 
-          {/* ── Gender ── */}
-          {current.isGender && (
-            <View style={styles.genderRow}>
-              {GENDERS.map(g => {
-                const sel = values.gender === g.id;
-                return (
-                  <TouchableOpacity
-                    key={g.id}
-                    style={[styles.genderPill, sel && styles.genderPillSel]}
-                    onPress={() => setValues(v => ({ ...v, gender: g.id }))}
-                    activeOpacity={0.75}
-                  >
-                    <Text style={[styles.genderPillText, sel && styles.genderPillTextSel]}>
-                      {g.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-
-          {/* ── Photo ── */}
-          {current.isPhoto && (
-            <View style={styles.photoWrap}>
-              <TouchableOpacity
-                style={[styles.photoCircle, photoUrl && styles.photoCircleFilled]}
-                activeOpacity={0.85}
-                onPress={handlePhotoPress}
-              >
-                {photoUploading ? (
-                  <ActivityIndicator color={colors.gold} />
-                ) : photoUrl ? (
-                  <>
-                    <Image
-                      source={{ uri: getOptimisedUrl(photoUrl, 300, 300) }}
-                      style={styles.photoImage}
-                    />
-                    <View style={styles.photoCheckBadge}>
-                      <CheckIcon size={18} />
-                    </View>
-                  </>
+            {/* ── Interests with categories ── */}
+            {current.isInterests && (
+              <>
+                <View style={styles.interestCountRow}>
+                  <Text style={styles.interestCountText}>
+                    {values.interests.length} of 5 selected
+                  </Text>
+                </View>
+                {interestsLoading ? (
+                  <ActivityIndicator
+                    color={colors.gold}
+                    style={{ marginTop: 32 }}
+                  />
                 ) : (
-                  <PlusIcon size={30} color="rgba(32,33,30,0.4)" />
-                )}
-              </TouchableOpacity>
-              <Text style={styles.photoLabel}>
-                {photoUrl ? 'Tap to change' : 'Add photo'}
-              </Text>
-            </View>
-          )}
-
-          {/* ── Interests with categories ── */}
-          {current.isInterests && (
-            <>
-              <View style={styles.interestCountRow}>
-                <Text style={styles.interestCountText}>
-                  {values.interests.length} of 5 selected
-                </Text>
-              </View>
-              {interestsLoading ? (
-                <ActivityIndicator
-                  color={colors.gold}
-                  style={{ marginTop: 32 }}
-                />
-              ) : (
-                interestCategories.map(cat => (
-                  <View key={cat.id} style={styles.catSection}>
-                    <Text style={styles.catTitle}>{cat.label}</Text>
-                    <View style={styles.tagRow}>
-                      {cat.tags.map(tag => {
-                        const sel = values.interests.includes(tag.id);
-                        return (
-                          <TouchableOpacity
-                            key={tag.id}
-                            onPress={() => toggleInterest(tag)}
-                            style={[styles.tag, sel && styles.tagSel]}
-                            activeOpacity={0.75}
-                          >
-                            <Text
-                              style={[styles.tagText, sel && styles.tagTextSel]}
+                  interestCategories.map(cat => (
+                    <View key={cat.id} style={styles.catSection}>
+                      <Text style={styles.catTitle}>{cat.label}</Text>
+                      <View style={styles.tagRow}>
+                        {cat.tags.map(tag => {
+                          const sel = values.interests.includes(tag.id);
+                          return (
+                            <TouchableOpacity
+                              key={tag.id}
+                              onPress={() => toggleInterest(tag)}
+                              style={[styles.tag, sel && styles.tagSel]}
+                              activeOpacity={0.75}
                             >
-                              {tag.name}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
+                              <Text
+                                style={[styles.tagText, sel && styles.tagTextSel]}
+                              >
+                                {tag.name}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
                     </View>
-                  </View>
-                ))
-              )}
-            </>
-          )}
-        </ScrollView>
-      </Animated.View>
+                  ))
+                )}
+              </>
+            )}
+          </ScrollView>
+        </Animated.View>
 
-      {/* ── Continue / Skip buttons ── */}
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[
-            styles.continueBtn,
-            (!canContinue() || submitting) && styles.continueBtnDisabled,
-          ]}
-          onPress={goNext}
-          activeOpacity={0.85}
-          disabled={submitting}
-        >
-          {submitting ? (
-            <ActivityIndicator color={colors.dark} />
-          ) : (
-            <Text style={styles.continueBtnText}>
-              {isLast ? 'Finish' : 'Continue'}
-            </Text>
-          )}
-        </TouchableOpacity>
-        {canSkip() && (
+        {/* ── Continue / Skip buttons ── */}
+        <View style={styles.footer}>
           <TouchableOpacity
-            onPress={goSkip}
-            activeOpacity={0.7}
-            style={styles.skipBtn}
+            style={[
+              styles.continueBtn,
+              (!canContinue() || submitting) && styles.continueBtnDisabled,
+            ]}
+            onPress={goNext}
+            activeOpacity={0.85}
+            disabled={submitting}
           >
-            <Text style={styles.skipBtnText}>Skip for now</Text>
+            {submitting ? (
+              <ActivityIndicator color={colors.dark} />
+            ) : (
+              <Text style={styles.continueBtnText}>
+                {isLast ? 'Finish' : 'Continue'}
+              </Text>
+            )}
           </TouchableOpacity>
-        )}
-      </View>
-    </KeyboardAvoidingView>
+          {canSkip() && (
+            <TouchableOpacity
+              onPress={goSkip}
+              activeOpacity={0.7}
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipBtnText}>Skip for now</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
@@ -515,7 +517,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     paddingHorizontal: spacing.xl,
-    paddingTop: 56,
+    paddingTop: 12,
     minHeight: 36,
   },
   stepDots: { flex: 1 },
@@ -711,7 +713,7 @@ const styles = StyleSheet.create({
   // Footer CTA
   footer: {
     paddingHorizontal: spacing.xl,
-    paddingBottom: 36,
+    paddingBottom: 16,
     paddingTop: 12,
   },
   continueBtn: {

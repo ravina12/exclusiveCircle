@@ -13,6 +13,7 @@ const FOLDERS = {
   cover: 'exclusivecircle/covers',
   group: 'exclusivecircle/groups',
   capture: 'exclusivecircle/captures',
+  chat: 'exclusivecircle/chat',
 };
 
 // ─── Pick from gallery ────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { colors, typography } from '../../theme';
-import { BackButton, GradientButton, CrownIcon, AvatarBox } from '../../components/common';
+import { BackButton, GradientButton, CrownIcon, AvatarBox, Screen } from '../../components/common';
 
 const WAR_DATA = {
   prompt: 'Best sunset you saw today',
@@ -32,109 +32,111 @@ export default function CaptureWarScreen({ navigation }) {
   const winner    = WAR_DATA.members.reduce((b, m) => m.votes > b.votes ? m : b, WAR_DATA.members[0]);
 
   return (
-    <View style={s.root}>
-      {/* Header */}
-      <View style={s.header}>
-        <BackButton dark onPress={() => navigation?.goBack()} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.headerTitle}>Capture war</Text>
-          <Text style={s.headerSub}>{WAR_DATA.groupName}</Text>
-        </View>
-        <View style={s.livePill}>
-          <Text style={s.livePillText}>LIVE</Text>
-        </View>
-      </View>
-
-      {/* Phase bar */}
-      <View style={s.phaseBar}>
-        {PHASE_STEPS.map((p, i) => {
-          const active = phase === p.key;
-          return (
-            <React.Fragment key={p.key}>
-              <TouchableOpacity
-                onPress={() => setPhase(p.key)}
-                style={[s.phaseStep, active && s.phaseStepActive]}
-              >
-                <Text style={[s.phaseLabel, active && s.phaseLabelActive]}>{p.label}</Text>
-              </TouchableOpacity>
-              {i < 2 && <View style={s.connector} />}
-            </React.Fragment>
-          );
-        })}
-      </View>
-
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-
-        {/* Prompt card */}
-        <View style={s.promptCard}>
-          <Text style={s.promptTag}>CHALLENGE PROMPT</Text>
-          <Text style={s.promptQuote}>"{WAR_DATA.prompt}"</Text>
-          <View style={s.promptFooter}>
-            <Text style={s.promptMeta}>{submitted.length} of {WAR_DATA.members.length} submitted</Text>
-            {phase === 'upload'  && <View style={s.statusPill}><Text style={s.statusPillText}>Uploading</Text></View>}
-            {phase === 'voting'  && <View style={s.statusPill}><Text style={s.statusPillText}>Voting open</Text></View>}
-            {phase === 'results' && <View style={s.statusPill}><Text style={s.statusPillText}>Final</Text></View>}
+    <Screen dark>
+      <View style={s.root}>
+        {/* Header */}
+        <View style={s.header}>
+          <BackButton dark onPress={() => navigation?.goBack()} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.headerTitle}>Capture war</Text>
+            <Text style={s.headerSub}>{WAR_DATA.groupName}</Text>
+          </View>
+          <View style={s.livePill}>
+            <Text style={s.livePillText}>LIVE</Text>
           </View>
         </View>
 
-        {/* Timer */}
-        {phase !== 'results' && (
-          <View style={s.timerCard}>
-            <Text style={s.timerLabel}>
-              {phase === 'upload' ? 'UPLOAD ENDS IN' : 'VOTING ENDS IN'}
-            </Text>
-            <View style={s.timerRow}>
-              <TimeUnit value="23" unit="HRS" />
-              <Text style={s.timerColon}>:</Text>
-              <TimeUnit value="14" unit="MIN" />
-              <Text style={s.timerColon}>:</Text>
-              <TimeUnit value="06" unit="SEC" />
+        {/* Phase bar */}
+        <View style={s.phaseBar}>
+          {PHASE_STEPS.map((p, i) => {
+            const active = phase === p.key;
+            return (
+              <React.Fragment key={p.key}>
+                <TouchableOpacity
+                  onPress={() => setPhase(p.key)}
+                  style={[s.phaseStep, active && s.phaseStepActive]}
+                >
+                  <Text style={[s.phaseLabel, active && s.phaseLabelActive]}>{p.label}</Text>
+                </TouchableOpacity>
+                {i < 2 && <View style={s.connector} />}
+              </React.Fragment>
+            );
+          })}
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
+
+          {/* Prompt card */}
+          <View style={s.promptCard}>
+            <Text style={s.promptTag}>CHALLENGE PROMPT</Text>
+            <Text style={s.promptQuote}>"{WAR_DATA.prompt}"</Text>
+            <View style={s.promptFooter}>
+              <Text style={s.promptMeta}>{submitted.length} of {WAR_DATA.members.length} submitted</Text>
+              {phase === 'upload'  && <View style={s.statusPill}><Text style={s.statusPillText}>Uploading</Text></View>}
+              {phase === 'voting'  && <View style={s.statusPill}><Text style={s.statusPillText}>Voting open</Text></View>}
+              {phase === 'results' && <View style={s.statusPill}><Text style={s.statusPillText}>Final</Text></View>}
             </View>
           </View>
-        )}
 
-        {/* Winner banner */}
-        {phase === 'results' && (
-          <View style={s.winnerCard}>
-            <CrownIcon size={22} />
-            <Text style={s.winnerCrownLabel}>Winner</Text>
-            <AvatarBox gradientIndex={winner.g} size={64} borderRadius={20} bordered />
-            <Text style={s.winnerName}>{winner.name}</Text>
-            <Text style={s.winnerVotes}>{winner.votes} votes · +10 AP earned</Text>
-          </View>
-        )}
-
-        {/* Member grid */}
-        <View style={s.section}>
-          <Text style={s.sectionLabel}>COMBATANTS · {submitted.length}/{WAR_DATA.members.length}</Text>
-          <View style={s.grid}>
-            {WAR_DATA.members.map(m => (
-              <MemberTile key={m.id} member={m} phase={phase} winnerId={winner.id} />
-            ))}
-          </View>
-        </View>
-
-        {/* CTA */}
-        <View style={s.ctaArea}>
-          {phase === 'upload' && (
-            <>
-              <GradientButton title="Upload your capture" onPress={() => navigation?.navigate('CaptureUpload')} />
-              <Text style={s.ctaHint}>Others can't see your photo until voting starts</Text>
-            </>
+          {/* Timer */}
+          {phase !== 'results' && (
+            <View style={s.timerCard}>
+              <Text style={s.timerLabel}>
+                {phase === 'upload' ? 'UPLOAD ENDS IN' : 'VOTING ENDS IN'}
+              </Text>
+              <View style={s.timerRow}>
+                <TimeUnit value="23" unit="HRS" />
+                <Text style={s.timerColon}>:</Text>
+                <TimeUnit value="14" unit="MIN" />
+                <Text style={s.timerColon}>:</Text>
+                <TimeUnit value="06" unit="SEC" />
+              </View>
+            </View>
           )}
-          {phase === 'voting' && (
-            <>
-              <GradientButton title="Cast your votes" onPress={() => navigation?.navigate('CaptureVoting')} />
-              <Text style={s.ctaHint}>You cannot vote for your own capture</Text>
-            </>
-          )}
+
+          {/* Winner banner */}
           {phase === 'results' && (
-            <GradientButton title="View full leaderboard" onPress={() => navigation?.navigate('CaptureResults')} />
+            <View style={s.winnerCard}>
+              <CrownIcon size={22} />
+              <Text style={s.winnerCrownLabel}>Winner</Text>
+              <AvatarBox gradientIndex={winner.g} size={64} borderRadius={20} bordered />
+              <Text style={s.winnerName}>{winner.name}</Text>
+              <Text style={s.winnerVotes}>{winner.votes} votes · +10 AP earned</Text>
+            </View>
           )}
-        </View>
 
-      </ScrollView>
-    </View>
+          {/* Member grid */}
+          <View style={s.section}>
+            <Text style={s.sectionLabel}>COMBATANTS · {submitted.length}/{WAR_DATA.members.length}</Text>
+            <View style={s.grid}>
+              {WAR_DATA.members.map(m => (
+                <MemberTile key={m.id} member={m} phase={phase} winnerId={winner.id} />
+              ))}
+            </View>
+          </View>
+
+          {/* CTA */}
+          <View style={s.ctaArea}>
+            {phase === 'upload' && (
+              <>
+                <GradientButton title="Upload your capture" onPress={() => navigation?.navigate('CaptureUpload')} />
+                <Text style={s.ctaHint}>Others can't see your photo until voting starts</Text>
+              </>
+            )}
+            {phase === 'voting' && (
+              <>
+                <GradientButton title="Cast your votes" onPress={() => navigation?.navigate('CaptureVoting')} />
+                <Text style={s.ctaHint}>You cannot vote for your own capture</Text>
+              </>
+            )}
+            {phase === 'results' && (
+              <GradientButton title="View full leaderboard" onPress={() => navigation?.navigate('CaptureResults')} />
+            )}
+          </View>
+
+        </ScrollView>
+      </View>
+    </Screen>
   );
 }
 
@@ -172,7 +174,7 @@ const s = StyleSheet.create({
 
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingTop: 58, paddingBottom: 14,
+    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14,
     borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.08)',
   },
   headerTitle: { fontFamily: typography.body, fontSize: 12, color: colors.gold, letterSpacing: 2, fontWeight: '600' },

@@ -1,92 +1,138 @@
-// src/screens/group/CreateGroupStep1.jsx
-import React, { useState } from 'react';
+// src/screens/group/CreateGroupStep1.jsx  (Circle details)
+import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert,
 } from 'react-native';
 import { colors, typography } from '../../theme';
 import {
-  BackButton, GradientButton, FieldLabel, FieldBox, StepDots, CameraIcon,
+  BackButton, GradientButton, FieldLabel, TextField, TextAreaField, StepDots, CameraIcon, Pill, Screen,
 } from '../../components/common';
+import { fetchInterests } from '../../services/api';
+import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
+
+const MAX_INTERESTS = 5;
 
 export default function CreateGroupStep1({ navigation }) {
-  const [visibility, setVisibility] = useState('public');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [interests, setInterests] = useState([]); // flat [{ id, name }]
+  const [selected, setSelected] = useState([]); // interest ids
+
+  useEffect(() => {
+    fetchInterests()
+      .then(groups => setInterests(groups.flatMap(g => g.tags)))
+      .catch(e => Alert.alert('Could not load interests', e.message));
+  }, []);
+
+  const uploadPhoto = async () => {
+    setUploading(true);
+    const result = await pickAndUpload('group', false);
+    setUploading(false);
+    if (result.success) setPhoto(result.url);
+    else if (!result.cancelled) Alert.alert('Upload failed', result.error ?? 'Please try again.');
+  };
+
+  const toggleInterest = id =>
+    setSelected(sel => {
+      if (sel.includes(id)) return sel.filter(x => x !== id);
+      if (sel.length >= MAX_INTERESTS) return sel;
+      return [...sel, id];
+    });
+
+  const canContinue = name.trim() && description.trim() && photo && selected.length > 0 && !uploading;
+
+  const next = () => {
+    const selectedNames = interests.filter(i => selected.includes(i.id)).map(i => i.name);
+    navigation?.navigate?.('CreateGroup2', {
+      draft: {
+        name: name.trim(),
+        description: description.trim(),
+        photo,
+        interestIds: selected,
+        interestNames: selectedNames,
+      },
+    });
+  };
 
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.inner} bounces={false}>
-        <View style={styles.header}>
-          <BackButton onPress={() => navigation?.goBack()} />
-          <StepDots count={4} activeIndex={0} style={styles.stepDots} />
-          <Text style={styles.stepCount}>1 / 4</Text>
-        </View>
-
-        <Text style={styles.eyebrow}>New circle</Text>
-        <Text style={styles.title}>Name your circle.</Text>
-        <Text style={styles.sub}>One clear thing, not five — the name should say it.</Text>
-
-        {/* Cover upload */}
-        <TouchableOpacity style={styles.coverUpload}>
-          <CameraIcon size={22} />
-          <Text style={styles.uploadHint}>Cover</Text>
-        </TouchableOpacity>
-
-        <View style={styles.field}>
-          <FieldLabel>CIRCLE NAME</FieldLabel>
-          <FieldBox>Premier League Nerds</FieldBox>
-        </View>
-
-        <View style={styles.field}>
-          <FieldLabel>DESCRIPTION</FieldLabel>
-          <FieldBox style={styles.descBox}>
-            <Text style={styles.descText}>
-              Only real fans pass the quiz. 8 spots. No casuals.
-            </Text>
-          </FieldBox>
-        </View>
-
-        <View style={styles.field}>
-          <FieldLabel>CATEGORY</FieldLabel>
-          <FieldBox style={styles.rowBox}>
-            <Text style={styles.boxText}>Sports</Text>
-            <Text style={styles.chevron}>⌄</Text>
-          </FieldBox>
-        </View>
-
-        <View style={styles.field}>
-          <FieldLabel>VISIBILITY</FieldLabel>
-          <View style={styles.visRow}>
-            <TouchableOpacity
-              style={[styles.visBtn, visibility === 'public' && styles.visBtnActive]}
-              onPress={() => setVisibility('public')}
-            >
-              <Text style={[styles.visBtnText, visibility === 'public' && styles.visBtnTextActive]}>
-                Public
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.visBtn, visibility === 'private' && styles.visBtnActive]}
-              onPress={() => setVisibility('private')}
-            >
-              <Text style={[styles.visBtnText, visibility === 'private' && styles.visBtnTextActive]}>
-                Private
-              </Text>
-            </TouchableOpacity>
+    <Screen>
+      <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.inner} bounces={false} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <BackButton onPress={() => navigation?.goBack()} />
+            <StepDots count={2} activeIndex={0} style={styles.stepDots} />
+            <Text style={styles.stepCount}>1 / 2</Text>
           </View>
-        </View>
 
-        <GradientButton
-          title="Next: set quiz"
-          onPress={() => navigation?.navigate?.('CreateGroup2')}
-          style={{ marginTop: 12, marginBottom: 32 }}
-        />
-      </ScrollView>
-    </View>
+          <Text style={styles.eyebrow}>New circle</Text>
+          <Text style={styles.title}>Name your circle.</Text>
+          <Text style={styles.sub}>One clear thing, not five — the name should say it.</Text>
+
+          {/* Circle photo (required) */}
+          <TouchableOpacity style={styles.coverUpload} onPress={uploadPhoto} disabled={uploading}>
+            {uploading ? (
+              <ActivityIndicator color={colors.gold} />
+            ) : photo ? (
+              <Image source={{ uri: getOptimisedUrl(photo, 160, 160) }} style={styles.coverImage} />
+            ) : (
+              <>
+                <CameraIcon size={22} />
+                <Text style={styles.uploadHint}>Photo</Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.field}>
+            <FieldLabel>CIRCLE NAME</FieldLabel>
+            <TextField
+              value={name}
+              onChangeText={setName}
+              placeholder="Premier League Nerds"
+              maxLength={60}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <FieldLabel>DESCRIPTION</FieldLabel>
+            <TextAreaField
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Only real fans pass the quiz. 8 spots. No casuals."
+              maxLength={300}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <FieldLabel>INTERESTS · {selected.length} of {MAX_INTERESTS}</FieldLabel>
+            <View style={styles.tagWrap}>
+              {interests.map(i => (
+                <Pill
+                  key={i.id}
+                  label={i.name}
+                  selected={selected.includes(i.id)}
+                  onPress={() => toggleInterest(i.id)}
+                />
+              ))}
+            </View>
+          </View>
+
+          <GradientButton
+            title="Next: set quiz"
+            onPress={next}
+            disabled={!canContinue}
+            style={styles.nextBtn}
+          />
+        </ScrollView>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  inner: { padding: 28, paddingTop: 56, paddingBottom: 30 },
+  inner: { padding: 28, paddingTop: 12, paddingBottom: 30 },
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 36 },
   stepDots: { flex: 1 },
@@ -106,24 +152,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.15)', borderStyle: 'dashed',
     alignItems: 'center', justifyContent: 'center', gap: 4,
     marginBottom: 20,
+    overflow: 'hidden',
   },
+  coverImage: { width: '100%', height: '100%' },
   uploadHint: { fontFamily: typography.body, fontSize: 10, fontWeight: '600', color: 'rgba(32,33,30,0.45)' },
 
   field: { marginBottom: 14 },
-  descBox: { height: 68, alignItems: 'flex-start' },
-  descText: { fontFamily: typography.body, fontSize: 13, color: 'rgba(32,33,30,0.55)', lineHeight: 19 },
-  rowBox: { justifyContent: 'space-between' },
-  boxText: { fontFamily: typography.body, fontSize: 15, color: colors.ink },
-  chevron: { color: colors.gold, fontSize: 16 },
+  tagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 
-  visRow: { flexDirection: 'row', gap: 8 },
-  visBtn: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.12)',
-    borderRadius: 13, paddingVertical: 13, alignItems: 'center',
-  },
-  visBtnActive: { backgroundColor: colors.dark, borderColor: colors.dark },
-  visBtnText: { fontFamily: typography.body, fontSize: 13, fontWeight: '500', color: colors.ink },
-  visBtnTextActive: { color: colors.cream, fontWeight: '600' },
+  nextBtn: { marginTop: 12, marginBottom: 32 },
 });

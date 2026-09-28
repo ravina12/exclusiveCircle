@@ -2,42 +2,44 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors, typography } from '../../theme';
-import { CrownIcon } from '../../components/common';
+import { CrownIcon, Screen } from '../../components/common';
 
 export default function OnboardingScreen({ navigation }) {
   const goTo = method => navigation?.navigate?.('OTPVerify', { method });
 
   return (
-    <View style={styles.container}>
-      <View style={{ flex: 1.1 }} />
+    <Screen dark>
+      <View style={styles.container}>
+        <View style={{ flex: 1.1 }} />
 
-      <CrownIcon size={46} color={colors.gold} />
-      <Text style={styles.wordmark}>Exclusive Circle</Text>
-      <Text style={styles.tagline}>A quieter kind of circle</Text>
-      <Text style={styles.quote}>Quiz-gated circles of eight. Earn your spot.</Text>
+        <CrownIcon size={46} color={colors.gold} />
+        <Text style={styles.wordmark}>Exclusive Circle</Text>
+        <Text style={styles.tagline}>A quieter kind of circle</Text>
+        <Text style={styles.quote}>Quiz-gated circles of eight. Earn your spot.</Text>
 
-      <View style={{ flex: 1.4 }} />
+        <View style={{ flex: 1.4 }} />
 
-      <TouchableOpacity
-        style={styles.btnPrimary}
-        onPress={() => goTo('phone')}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.btnPrimaryText}>Continue with Phone</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.btnPrimary}
+          onPress={() => goTo('phone')}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.btnPrimaryText}>Continue with Phone</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.btnSecondary}
-        onPress={() => goTo('email')}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.btnSecondaryText}>Continue with Email</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.btnSecondary}
+          onPress={() => goTo('email')}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.btnSecondaryText}>Continue with Email</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => goTo('phone')} style={styles.signinRow}>
-        <Text style={styles.signinText}>Already a member? Sign in</Text>
-      </TouchableOpacity>
-    </View>
+        <TouchableOpacity onPress={() => goTo('phone')} style={styles.signinRow}>
+          <Text style={styles.signinText}>Already a member? Sign in</Text>
+        </TouchableOpacity>
+      </View>
+    </Screen>
   );
 }
 
@@ -47,8 +49,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dark,
     alignItems: 'center',
     paddingHorizontal: 32,
-    paddingBottom: 44,
-    paddingTop: 40,
+    paddingBottom: 24,
+    paddingTop: 16,
   },
   wordmark: {
     fontFamily: typography.display,

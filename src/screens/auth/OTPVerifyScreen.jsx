@@ -22,6 +22,7 @@ import { colors, typography } from '../../theme';
 import {
   BackButton,
   GradientButton,
+  Screen,
 } from '../../components/common';
 
 const COUNTRY_CODE = '+91';
@@ -198,199 +199,201 @@ export default function OTPVerifyScreen({ navigation, route }) {
     loginMethod === 'phone' ? (phase === 'phone' ? 'Enter phone.' : 'Verify OTP.') : 'Sign in.';
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <View style={styles.container}>
-        <ScrollView
-          contentContainerStyle={styles.inner}
-          bounces={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <BackButton onPress={handleBack} />
+    <Screen>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View style={styles.container}>
+          <ScrollView
+            contentContainerStyle={styles.inner}
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <BackButton onPress={handleBack} />
 
-          <Text style={styles.eyebrow}>Exclusive Circle</Text>
-          <Text style={styles.title}>{heading}</Text>
+            <Text style={styles.eyebrow}>Exclusive Circle</Text>
+            <Text style={styles.title}>{heading}</Text>
 
-          {/* Method toggle */}
-          <View style={styles.methodToggle}>
-            <TouchableOpacity
-              style={[styles.methodTab, loginMethod === 'phone' && styles.methodTabActive]}
-              onPress={() => switchMethod('phone')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.methodTabText, loginMethod === 'phone' && styles.methodTabTextActive]}>
-                Mobile
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.methodTab, loginMethod === 'email' && styles.methodTabActive]}
-              onPress={() => switchMethod('email')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.methodTabText, loginMethod === 'email' && styles.methodTabTextActive]}>
-                Email
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* ── Phone flow ── */}
-          {loginMethod === 'phone' && phase === 'phone' && (
-            <>
-              <Text style={styles.sub}>
-                We'll send a 6-digit verification code to your number.
-              </Text>
-
-              <Text style={styles.fieldLabel}>MOBILE NUMBER</Text>
+            {/* Method toggle */}
+            <View style={styles.methodToggle}>
               <TouchableOpacity
-                style={styles.inputField}
-                onPress={() => phoneRef.current?.focus()}
-                activeOpacity={1}
-              >
-                <Text style={styles.countryCode}>{COUNTRY_CODE}</Text>
-                <View style={styles.phSep} />
-                <TextInput
-                  ref={phoneRef}
-                  style={styles.inputText}
-                  value={phone}
-                  onChangeText={t => setPhone(t.replace(/[^0-9\s]/g, '').slice(0, 13))}
-                  placeholder="98765 43210"
-                  placeholderTextColor={colors.goldText}
-                  keyboardType="phone-pad"
-                  returnKeyType="done"
-                  onSubmitEditing={sendOTP}
-                  autoFocus
-                />
-              </TouchableOpacity>
-
-              <Text style={styles.helper}>No passwords. We send a 6-digit code to sign you in.</Text>
-
-              <GradientButton
-                title={loading ? 'Sending…' : 'Send code'}
-                onPress={loading ? undefined : sendOTP}
-                disabled={loading}
-                style={styles.cta}
-              />
-            </>
-          )}
-
-          {loginMethod === 'phone' && phase === 'otp' && (
-            <>
-              <Text style={styles.sub}>
-                Code sent to{' '}
-                <Text style={styles.subStrong}>{COUNTRY_CODE} {phone}</Text>
-                {' · '}
-                <Text style={styles.linkText} onPress={handleResend}>Change</Text>
-              </Text>
-
-              <TextInput
-                ref={otpRef}
-                style={styles.otpInput}
-                value={otp}
-                onChangeText={t => setOtp(t.replace(/\D/g, '').slice(0, OTP_LENGTH))}
-                keyboardType="number-pad"
-                maxLength={OTP_LENGTH}
-                placeholder="······"
-                placeholderTextColor={colors.goldText}
-                autoFocus
-              />
-
-              {countdown > 0 ? (
-                <Text style={styles.resend}>
-                  Resend in <Text style={styles.linkText}>0:{String(countdown).padStart(2, '0')}</Text>
-                </Text>
-              ) : (
-                <Text style={styles.resend} onPress={handleResend}>
-                  Didn't get it? <Text style={styles.linkText}>Resend OTP</Text>
-                </Text>
-              )}
-
-              <GradientButton
-                title={loading ? 'Verifying…' : 'Verify'}
-                onPress={loading ? undefined : verifyOTP}
-                disabled={loading}
-                style={styles.cta}
-              />
-            </>
-          )}
-
-          {/* ── Email flow ── */}
-          {loginMethod === 'email' && (
-            <>
-              <Text style={styles.sub}>
-                Sign in or create a new account with your email address.
-              </Text>
-
-              <Text style={styles.fieldLabel}>EMAIL ADDRESS</Text>
-              <TouchableOpacity
-                style={styles.inputField}
-                onPress={() => emailRef.current?.focus()}
-                activeOpacity={1}
-              >
-                <TextInput
-                  ref={emailRef}
-                  style={styles.inputText}
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="you@example.com"
-                  placeholderTextColor={colors.goldText}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  autoFocus
-                />
-              </TouchableOpacity>
-
-              <Text style={styles.fieldLabel}>PASSWORD</Text>
-              <TouchableOpacity
-                style={styles.inputField}
-                onPress={() => passwordRef.current?.focus()}
-                activeOpacity={1}
-              >
-                <TextInput
-                  ref={passwordRef}
-                  style={styles.inputText}
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="min. 6 characters"
-                  placeholderTextColor={colors.goldText}
-                  secureTextEntry={!showPassword}
-                  returnKeyType="done"
-                  onSubmitEditing={signInWithEmail}
-                />
-                <Text style={styles.eyeToggle} onPress={() => setShowPassword(v => !v)}>
-                  {showPassword ? 'Hide' : 'Show'}
-                </Text>
-              </TouchableOpacity>
-
-              <GradientButton
-                title={loading ? 'Signing in…' : 'Sign in'}
-                onPress={loading ? undefined : signInWithEmail}
-                disabled={loading}
-                style={styles.cta}
-              />
-
-              <View style={styles.divider}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerLabel}>OR</Text>
-                <View style={styles.dividerLine} />
-              </View>
-
-              <TouchableOpacity
-                style={styles.outlineBtn}
-                onPress={loading ? undefined : createEmailAccount}
+                style={[styles.methodTab, loginMethod === 'phone' && styles.methodTabActive]}
+                onPress={() => switchMethod('phone')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.outlineBtnText}>Create account</Text>
+                <Text style={[styles.methodTabText, loginMethod === 'phone' && styles.methodTabTextActive]}>
+                  Mobile
+                </Text>
               </TouchableOpacity>
-            </>
-          )}
-        </ScrollView>
-      </View>
-    </KeyboardAvoidingView>
+              <TouchableOpacity
+                style={[styles.methodTab, loginMethod === 'email' && styles.methodTabActive]}
+                onPress={() => switchMethod('email')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.methodTabText, loginMethod === 'email' && styles.methodTabTextActive]}>
+                  Email
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* ── Phone flow ── */}
+            {loginMethod === 'phone' && phase === 'phone' && (
+              <>
+                <Text style={styles.sub}>
+                  We'll send a 6-digit verification code to your number.
+                </Text>
+
+                <Text style={styles.fieldLabel}>MOBILE NUMBER</Text>
+                <TouchableOpacity
+                  style={styles.inputField}
+                  onPress={() => phoneRef.current?.focus()}
+                  activeOpacity={1}
+                >
+                  <Text style={styles.countryCode}>{COUNTRY_CODE}</Text>
+                  <View style={styles.phSep} />
+                  <TextInput
+                    ref={phoneRef}
+                    style={styles.inputText}
+                    value={phone}
+                    onChangeText={t => setPhone(t.replace(/[^0-9\s]/g, '').slice(0, 13))}
+                    placeholder="98765 43210"
+                    placeholderTextColor={colors.goldText}
+                    keyboardType="phone-pad"
+                    returnKeyType="done"
+                    onSubmitEditing={sendOTP}
+                    autoFocus
+                  />
+                </TouchableOpacity>
+
+                <Text style={styles.helper}>No passwords. We send a 6-digit code to sign you in.</Text>
+
+                <GradientButton
+                  title={loading ? 'Sending…' : 'Send code'}
+                  onPress={loading ? undefined : sendOTP}
+                  disabled={loading}
+                  style={styles.cta}
+                />
+              </>
+            )}
+
+            {loginMethod === 'phone' && phase === 'otp' && (
+              <>
+                <Text style={styles.sub}>
+                  Code sent to{' '}
+                  <Text style={styles.subStrong}>{COUNTRY_CODE} {phone}</Text>
+                  {' · '}
+                  <Text style={styles.linkText} onPress={handleResend}>Change</Text>
+                </Text>
+
+                <TextInput
+                  ref={otpRef}
+                  style={styles.otpInput}
+                  value={otp}
+                  onChangeText={t => setOtp(t.replace(/\D/g, '').slice(0, OTP_LENGTH))}
+                  keyboardType="number-pad"
+                  maxLength={OTP_LENGTH}
+                  placeholder="······"
+                  placeholderTextColor={colors.goldText}
+                  autoFocus
+                />
+
+                {countdown > 0 ? (
+                  <Text style={styles.resend}>
+                    Resend in <Text style={styles.linkText}>0:{String(countdown).padStart(2, '0')}</Text>
+                  </Text>
+                ) : (
+                  <Text style={styles.resend} onPress={handleResend}>
+                    Didn't get it? <Text style={styles.linkText}>Resend OTP</Text>
+                  </Text>
+                )}
+
+                <GradientButton
+                  title={loading ? 'Verifying…' : 'Verify'}
+                  onPress={loading ? undefined : verifyOTP}
+                  disabled={loading}
+                  style={styles.cta}
+                />
+              </>
+            )}
+
+            {/* ── Email flow ── */}
+            {loginMethod === 'email' && (
+              <>
+                <Text style={styles.sub}>
+                  Sign in or create a new account with your email address.
+                </Text>
+
+                <Text style={styles.fieldLabel}>EMAIL ADDRESS</Text>
+                <TouchableOpacity
+                  style={styles.inputField}
+                  onPress={() => emailRef.current?.focus()}
+                  activeOpacity={1}
+                >
+                  <TextInput
+                    ref={emailRef}
+                    style={styles.inputText}
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="you@example.com"
+                    placeholderTextColor={colors.goldText}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
+                    autoFocus
+                  />
+                </TouchableOpacity>
+
+                <Text style={styles.fieldLabel}>PASSWORD</Text>
+                <TouchableOpacity
+                  style={styles.inputField}
+                  onPress={() => passwordRef.current?.focus()}
+                  activeOpacity={1}
+                >
+                  <TextInput
+                    ref={passwordRef}
+                    style={styles.inputText}
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="min. 6 characters"
+                    placeholderTextColor={colors.goldText}
+                    secureTextEntry={!showPassword}
+                    returnKeyType="done"
+                    onSubmitEditing={signInWithEmail}
+                  />
+                  <Text style={styles.eyeToggle} onPress={() => setShowPassword(v => !v)}>
+                    {showPassword ? 'Hide' : 'Show'}
+                  </Text>
+                </TouchableOpacity>
+
+                <GradientButton
+                  title={loading ? 'Signing in…' : 'Sign in'}
+                  onPress={loading ? undefined : signInWithEmail}
+                  disabled={loading}
+                  style={styles.cta}
+                />
+
+                <View style={styles.divider}>
+                  <View style={styles.dividerLine} />
+                  <Text style={styles.dividerLabel}>OR</Text>
+                  <View style={styles.dividerLine} />
+                </View>
+
+                <TouchableOpacity
+                  style={styles.outlineBtn}
+                  onPress={loading ? undefined : createEmailAccount}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.outlineBtnText}>Create account</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
@@ -401,7 +404,7 @@ const styles = StyleSheet.create({
   },
   inner: {
     padding: 28,
-    paddingTop: 56,
+    paddingTop: 12,
     paddingBottom: 40,
   },
   eyebrow: {

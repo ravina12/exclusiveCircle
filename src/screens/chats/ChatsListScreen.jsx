@@ -1,101 +1,134 @@
 // src/screens/chats/ChatsListScreen.jsx
-import React from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity,
+  View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors, typography } from '../../theme';
-import { AvatarBox, CrownIcon, PlusIcon } from '../../components/common';
+import { AvatarBox, CrownIcon, PlusIcon, Screen, gradientFor } from '../../components/common';
+import { getMyCircles } from '../../services/api';
+import { onMessage } from '../../services/socket';
 
-const CHATS = [
-  {
-    id: '1', name: 'Premier League Nerds',
-    preview: 'Capture challenge active!', time: '2m',
-    unread: 5, live: true, mine: true, g: 0,
-  },
-  {
-    id: '2', name: 'Nolan Universe',
-    preview: 'Riya: Oppenheimer rewatch tonight?', time: '18m',
-    unread: 2, g: 1,
-  },
-  {
-    id: '3', name: 'Elden Ring Scholars',
-    preview: 'You: lore drop incoming', time: '1h',
-    g: 2,
-  },
-  {
-    id: '4', name: 'Midnight Readers',
-    preview: 'Joined the circle', time: '3h',
-    g: 3,
-  },
-  {
-    id: '5', name: 'Jazz Heads Only',
-    preview: 'Sam: that Miles Davis clip', time: 'Yesterday',
-    g: 4,
-  },
-];
+function timeAgo(iso) {
+  if (!iso) return '';
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return 'now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+  if (diff < 172800) return 'Yesterday';
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+function previewOf(msg) {
+  if (!msg) return 'No messages yet';
+  const body = msg.type === 'PHOTO' ? '📷 Photo' : msg.text ?? '';
+  if (msg.type === 'SYSTEM' || !msg.senderName) return body;
+  return `${msg.senderName}: ${body}`;
+}
 
 function ChatRow({ item, onPress }) {
   return (
     <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.7}>
-      <AvatarBox gradientIndex={item.g} size={54} circular />
+      <AvatarBox gradientIndex={gradientFor(item.id)} uri={item.photo} size={54} circular />
 
       <View style={styles.info}>
         <View style={styles.topLine}>
           <View style={styles.nameLine}>
             <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
-            {item.mine && <CrownIcon size={13} />}
+            {item.role === 'CREATOR' && <CrownIcon size={13} />}
           </View>
-          <Text style={styles.time}>{item.time}</Text>
+          <Text style={styles.time}>{timeAgo(item.lastMessage?.createdAt)}</Text>
         </View>
         <View style={styles.previewLine}>
-          {item.live && <View style={styles.liveDot} />}
-          <Text
-            style={[styles.preview, item.live && styles.previewAccent]}
-            numberOfLines={1}
-          >
-            {item.preview}
+          <Text style={styles.preview} numberOfLines={1}>
+            {previewOf(item.lastMessage)}
           </Text>
         </View>
       </View>
-
-      {!!item.unread && (
-        <View style={styles.unreadBadge}>
-          <Text style={styles.unreadText}>{item.unread}</Text>
-        </View>
-      )}
     </TouchableOpacity>
   );
 }
 
 export default function ChatsListScreen({ navigation }) {
-  return (
-    <View style={styles.container}>
-      <FlatList
-        data={CHATS}
-        keyExtractor={i => i.id}
-        renderItem={({ item }) => (
-          <ChatRow
-            item={item}
-            onPress={() => navigation?.navigate?.('GroupChat', { groupId: item.id, groupName: item.name })}
-          />
-        )}
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.eyebrow}>Your circles</Text>
-            <Text style={styles.title}>Chats.</Text>
-          </View>
-        }
-      />
+  const [circles, setCircles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => navigation?.navigate?.('CreateGroup1')}
-        activeOpacity={0.85}
-      >
-        <PlusIcon />
+  const load = useCallback(async ({ refresh = false } = {}) => {
+    if (refresh) setRefreshing(true);
+    setError(null);
+    try {
+      setCircles((await getMyCircles()) ?? []);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  // Reload whenever the tab comes back into view (e.g. after joining a circle)
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  // Live previews: bump the circle to the top with its new last message.
+  // senderName isn't in the socket payload — keep the previous name only if it's the same sender.
+  useEffect(() => onMessage(msg => {
+    setCircles(prev => {
+      const idx = prev.findIndex(c => c.id === msg.circleId);
+      if (idx === -1) return prev;
+      const c = prev[idx];
+      const senderName = msg.senderId && msg.senderId === c.lastMessage?.senderId ? c.lastMessage.senderName : null;
+      const updated = { ...c, lastMessage: { ...msg, senderName } };
+      return [updated, ...prev.slice(0, idx), ...prev.slice(idx + 1)];
+    });
+  }), []);
+
+  const empty = loading ? (
+    <ActivityIndicator color={colors.gold} style={styles.stateBox} />
+  ) : (
+    <View style={styles.stateBox}>
+      <Text style={styles.stateText}>{error ?? "You're not in any circles yet."}</Text>
+      <TouchableOpacity onPress={() => (error ? load() : navigation?.navigate?.('Explore'))}>
+        <Text style={styles.stateLink}>{error ? 'Try again' : 'Find a circle'}</Text>
       </TouchableOpacity>
     </View>
+  );
+
+  return (
+    <Screen edges={['top']}>
+      <View style={styles.container}>
+        <FlatList
+          data={circles}
+          keyExtractor={i => i.id}
+          renderItem={({ item }) => (
+            <ChatRow
+              item={item}
+              onPress={() => navigation?.navigate?.('GroupChat', { circleId: item.id, groupName: item.name })}
+            />
+          )}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <Text style={styles.eyebrow}>Your circles</Text>
+              <Text style={styles.title}>Chats.</Text>
+            </View>
+          }
+          ListEmptyComponent={empty}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => load({ refresh: true })} tintColor={colors.gold} />
+          }
+        />
+
+        <TouchableOpacity
+          style={styles.fab}
+          onPress={() => navigation?.navigate?.('CreateGroup1')}
+          activeOpacity={0.85}
+        >
+          <PlusIcon />
+        </TouchableOpacity>
+      </View>
+    </Screen>
   );
 }
 
@@ -121,17 +154,11 @@ const styles = StyleSheet.create({
   name: { fontFamily: typography.body, fontSize: 15, fontWeight: '600', color: colors.ink, flexShrink: 1 },
   time: { fontFamily: typography.body, fontSize: 11, color: 'rgba(32,33,30,0.4)', flexShrink: 0 },
   previewLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.gold },
   preview: { fontFamily: typography.body, fontSize: 13, color: 'rgba(32,33,30,0.55)', flexShrink: 1 },
-  previewAccent: { color: colors.goldText, fontWeight: '600' },
 
-  unreadBadge: {
-    width: 20, height: 20, borderRadius: 10,
-    backgroundColor: colors.gold,
-    alignItems: 'center', justifyContent: 'center',
-    flexShrink: 0,
-  },
-  unreadText: { fontFamily: typography.body, fontSize: 11, fontWeight: '600', color: colors.dark },
+  stateBox: { paddingVertical: 48, alignItems: 'center', gap: 10 },
+  stateText: { fontFamily: typography.body, fontSize: 13.5, color: 'rgba(32,33,30,0.55)', textAlign: 'center' },
+  stateLink: { fontFamily: typography.body, fontSize: 13, fontWeight: '600', color: colors.goldText },
 
   fab: {
     position: 'absolute', bottom: 26, right: 20,

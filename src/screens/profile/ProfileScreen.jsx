@@ -6,18 +6,10 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors, typography } from '../../theme';
-import { AvatarBox, SettingsRow } from '../../components/common';
-import { clearTokens } from '../../services/authStorage';
-import { authStore, getProfile, updateProfile } from '../../services/api';
+import { AvatarBox, SettingsRow, Screen, gradientFor } from '../../components/common';
+import { getProfile, updateProfile, logout, getMyCircles } from '../../services/api';
+import { disconnectSocket } from '../../services/socket';
 import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
-
-const MY_GROUPS = [
-  { id: '1', g: 0 },
-  { id: '2', g: 1 },
-  { id: '3', g: 2 },
-  { id: '4', g: 3 },
-  { id: '5', g: 4 },
-];
 
 const SETTINGS = [
   { label: 'Edit profile', sub: 'Name, bio, photo, interests' },
@@ -30,6 +22,7 @@ export default function ProfileScreen({ navigation }) {
   const [profile, setProfile]   = useState(null);
   const [loading, setLoading]   = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [circles, setCircles]   = useState([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -39,6 +32,9 @@ export default function ProfileScreen({ navigation }) {
         .then(data => { if (!cancelled) setProfile(data); })
         .catch(() => {})
         .finally(() => { if (!cancelled) setLoading(false); });
+      getMyCircles()
+        .then(list => { if (!cancelled) setCircles(list ?? []); })
+        .catch(() => {});
       return () => { cancelled = true; };
     }, []),
   );
@@ -78,8 +74,8 @@ export default function ProfileScreen({ navigation }) {
         text: 'Log Out',
         style: 'destructive',
         onPress: async () => {
-          await clearTokens();
-          authStore.clear();
+          disconnectSocket();
+          await logout();
           navigation?.reset({ index: 0, routes: [{ name: 'Onboarding' }] });
         },
       },
@@ -99,91 +95,98 @@ export default function ProfileScreen({ navigation }) {
   const age = profile?.age;
 
   return (
-    <View style={styles.container}>
-      <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+    <Screen edges={['top']}>
+      <View style={styles.container}>
+        <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
-        {/* Avatar + stats */}
-        <View style={styles.topRow}>
-          <TouchableOpacity onPress={handleAvatarPress} activeOpacity={0.85}>
-            <View style={styles.avatar}>
-              {uploading ? (
-                <ActivityIndicator color={colors.cream} />
-              ) : avatarUrl ? (
-                <Image
-                  source={{ uri: getOptimisedUrl(avatarUrl, 168, 168) }}
-                  style={styles.avatarImage}
-                />
-              ) : (
-                <AvatarBox gradientIndex={0} size={84} circular style={StyleSheet.absoluteFill} />
-              )}
-            </View>
-          </TouchableOpacity>
+          {/* Avatar + stats */}
+          <View style={styles.topRow}>
+            <TouchableOpacity onPress={handleAvatarPress} activeOpacity={0.85}>
+              <View style={styles.avatar}>
+                {uploading ? (
+                  <ActivityIndicator color={colors.cream} />
+                ) : avatarUrl ? (
+                  <Image
+                    source={{ uri: getOptimisedUrl(avatarUrl, 168, 168) }}
+                    style={styles.avatarImage}
+                  />
+                ) : (
+                  <AvatarBox gradientIndex={0} size={84} circular style={StyleSheet.absoluteFill} />
+                )}
+              </View>
+            </TouchableOpacity>
 
-          <View style={styles.statsRow}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{MY_GROUPS.length}</Text>
-              <Text style={styles.statLabel}>Circles</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={[styles.statValue, styles.statValueGold]}>35</Text>
-              <Text style={styles.statLabel}>AP</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>7</Text>
-              <Text style={styles.statLabel}>Captures</Text>
+            <View style={styles.statsRow}>
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{circles.length}</Text>
+                <Text style={styles.statLabel}>Circles</Text>
+              </View>
+              <View style={styles.stat}>
+                <Text style={[styles.statValue, styles.statValueGold]}>35</Text>
+                <Text style={styles.statLabel}>AP</Text>
+              </View>
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>7</Text>
+                <Text style={styles.statLabel}>Captures</Text>
+              </View>
             </View>
           </View>
-        </View>
 
-        {loading ? (
-          <ActivityIndicator color={colors.gold} style={{ marginTop: 20 }} />
-        ) : (
-          <>
-            <View style={styles.nameRow}>
-              <Text style={styles.name}>{displayName}</Text>
-              {!!age && <Text style={styles.age}>{age}</Text>}
-            </View>
-            {!!bio && <Text style={styles.bio}>{bio}</Text>}
-          </>
-        )}
+          {loading ? (
+            <ActivityIndicator color={colors.gold} style={{ marginTop: 20 }} />
+          ) : (
+            <>
+              <View style={styles.nameRow}>
+                <Text style={styles.name}>{displayName}</Text>
+                {!!age && <Text style={styles.age}>{age}</Text>}
+              </View>
+              {!!bio && <Text style={styles.bio}>{bio}</Text>}
+            </>
+          )}
 
-        <TouchableOpacity
-          style={styles.editBtn}
-          onPress={() => navigation?.navigate('EditProfile', { profile })}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.editBtnText}>Edit profile</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.editBtn}
+            onPress={() => navigation?.navigate('EditProfile', { profile })}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.editBtnText}>Edit profile</Text>
+          </TouchableOpacity>
 
-        {/* My circles */}
-        <Text style={styles.sectionLabel}>Your circles</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupsRow}>
-          {MY_GROUPS.map(g => (
-            <AvatarBox key={g.id} gradientIndex={g.g} size={50} borderRadius={14} />
-          ))}
+          {/* My circles */}
+          <Text style={styles.sectionLabel}>Your circles</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupsRow}>
+            {circles.map(c => (
+              <TouchableOpacity
+                key={c.id}
+                onPress={() => navigation?.navigate('GroupChat', { circleId: c.id, groupName: c.name })}
+              >
+                <AvatarBox gradientIndex={gradientFor(c.id)} uri={c.photo} size={50} borderRadius={14} />
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          {/* Settings */}
+          <Text style={[styles.sectionLabel, { marginTop: 26 }]}>Settings</Text>
+          <View style={styles.settingsCard}>
+            {SETTINGS.map(s => (
+              <SettingsRow
+                key={s.label}
+                label={s.label}
+                sub={s.sub}
+                danger={s.danger}
+                onPress={() => handleSettingPress(s.label)}
+              />
+            ))}
+          </View>
         </ScrollView>
-
-        {/* Settings */}
-        <Text style={[styles.sectionLabel, { marginTop: 26 }]}>Settings</Text>
-        <View style={styles.settingsCard}>
-          {SETTINGS.map(s => (
-            <SettingsRow
-              key={s.label}
-              label={s.label}
-              sub={s.sub}
-              danger={s.danger}
-              onPress={() => handleSettingPress(s.label)}
-            />
-          ))}
-        </View>
-      </ScrollView>
-    </View>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  scroll: { paddingHorizontal: 22, paddingTop: 64, paddingBottom: 40 },
+  scroll: { paddingHorizontal: 22, paddingTop: 20, paddingBottom: 40 },
 
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   avatar: {

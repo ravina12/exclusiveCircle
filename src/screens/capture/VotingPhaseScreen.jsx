@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors, typography, avatarGradients } from '../../theme';
-import { BackButton, AvatarBox, HeartIcon } from '../../components/common';
+import { BackButton, AvatarBox, HeartIcon, Screen } from '../../components/common';
 
 const PHOTOS = [
   { id: '2', name: 'Riya',  g: 1 },
@@ -27,92 +27,96 @@ export default function VotingPhaseScreen({ navigation }) {
 
   if (done) {
     return (
-      <View style={s.root}>
-        <View style={s.header}>
-          <BackButton dark onPress={() => navigation?.goBack()} />
-          <Text style={s.headerLabel}>Voting phase</Text>
+      <Screen dark>
+        <View style={s.root}>
+          <View style={s.header}>
+            <BackButton dark onPress={() => navigation?.goBack()} />
+            <Text style={s.headerLabel}>Voting phase</Text>
+          </View>
+          <View style={s.doneWrap}>
+            <HeartIcon size={36} filled />
+            <Text style={s.doneTitle}>All votes cast!</Text>
+            <Text style={s.doneSub}>
+              You voted for {totalVoted} of {PHOTOS.length} captures
+            </Text>
+            <TouchableOpacity style={s.doneBackBtn} onPress={() => navigation?.goBack()}>
+              <Text style={s.doneBackText}>Back to war hub</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-        <View style={s.doneWrap}>
-          <HeartIcon size={36} filled />
-          <Text style={s.doneTitle}>All votes cast!</Text>
-          <Text style={s.doneSub}>
-            You voted for {totalVoted} of {PHOTOS.length} captures
-          </Text>
-          <TouchableOpacity style={s.doneBackBtn} onPress={() => navigation?.goBack()}>
-            <Text style={s.doneBackText}>Back to war hub</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      </Screen>
     );
   }
 
   return (
-    <View style={s.root}>
-      {/* Header */}
-      <View style={s.header}>
-        <BackButton dark onPress={() => navigation?.goBack()} />
-        <View style={{ flex: 1 }}>
-          <Text style={s.headerLabel}>Voting phase</Text>
-          <Text style={s.headerTimer}>22:45:12 remaining</Text>
+    <Screen dark>
+      <View style={s.root}>
+        {/* Header */}
+        <View style={s.header}>
+          <BackButton dark onPress={() => navigation?.goBack()} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.headerLabel}>Voting phase</Text>
+            <Text style={s.headerTimer}>22:45:12 remaining</Text>
+          </View>
+          <Text style={s.counterText}>{index + 1} / {PHOTOS.length}</Text>
         </View>
-        <Text style={s.counterText}>{index + 1} / {PHOTOS.length}</Text>
-      </View>
 
-      {/* Progress dots */}
-      <View style={s.dots}>
-        {PHOTOS.map((p, i) => (
-          <View
-            key={p.id}
-            style={[s.dot, i === index && s.dotActive, voted[p.id] && s.dotVoted]}
-          />
-        ))}
-      </View>
+        {/* Progress dots */}
+        <View style={s.dots}>
+          {PHOTOS.map((p, i) => (
+            <View
+              key={p.id}
+              style={[s.dot, i === index && s.dotActive, voted[p.id] && s.dotVoted]}
+            />
+          ))}
+        </View>
 
-      {/* Photo card */}
-      <View style={s.cardWrap}>
-        <View style={s.card}>
-          <LinearGradient colors={avatarGradients[photo.g]} style={StyleSheet.absoluteFill} />
-          <View style={s.photoMeta}>
-            <AvatarBox gradientIndex={photo.g} size={36} borderRadius={11} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.submitterName}>{photo.name}</Text>
-            </View>
-            {hasVoted && (
-              <View style={s.votedBadge}>
-                <Text style={s.votedBadgeText}>Voted</Text>
+        {/* Photo card */}
+        <View style={s.cardWrap}>
+          <View style={s.card}>
+            <LinearGradient colors={avatarGradients[photo.g]} style={StyleSheet.absoluteFill} />
+            <View style={s.photoMeta}>
+              <AvatarBox gradientIndex={photo.g} size={36} borderRadius={11} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.submitterName}>{photo.name}</Text>
               </View>
-            )}
+              {hasVoted && (
+                <View style={s.votedBadge}>
+                  <Text style={s.votedBadgeText}>Voted</Text>
+                </View>
+              )}
+            </View>
           </View>
         </View>
-      </View>
 
-      {/* Vote / Skip */}
-      <View style={s.actionRow}>
-        <TouchableOpacity style={s.skipBtn} onPress={goNext}>
-          <Text style={s.skipText}>Skip</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[s.voteBtn, hasVoted && s.voteBtnActive]}
-          onPress={() => !hasVoted && setVoted(v => ({ ...v, [photo.id]: true }))}
-        >
-          <HeartIcon size={16} filled={hasVoted} />
-          <Text style={[s.voteBtnText, hasVoted && s.voteBtnTextActive]}>
-            {hasVoted ? 'Voted' : 'Vote'}
-          </Text>
-        </TouchableOpacity>
-      </View>
+        {/* Vote / Skip */}
+        <View style={s.actionRow}>
+          <TouchableOpacity style={s.skipBtn} onPress={goNext}>
+            <Text style={s.skipText}>Skip</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[s.voteBtn, hasVoted && s.voteBtnActive]}
+            onPress={() => !hasVoted && setVoted(v => ({ ...v, [photo.id]: true }))}
+          >
+            <HeartIcon size={16} filled={hasVoted} />
+            <Text style={[s.voteBtnText, hasVoted && s.voteBtnTextActive]}>
+              {hasVoted ? 'Voted' : 'Vote'}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      {/* Prev / Next */}
-      <View style={s.navRow}>
-        <TouchableOpacity style={[s.navBtn, index === 0 && s.navBtnDisabled]} onPress={goPrev} disabled={index === 0}>
-          <Text style={s.navBtnText}>Prev</Text>
-        </TouchableOpacity>
-        <Text style={s.navLabel}>{index + 1} of {PHOTOS.length}</Text>
-        <TouchableOpacity style={s.navBtn} onPress={goNext}>
-          <Text style={s.navBtnText}>{index === PHOTOS.length - 1 ? 'Finish' : 'Next'}</Text>
-        </TouchableOpacity>
+        {/* Prev / Next */}
+        <View style={s.navRow}>
+          <TouchableOpacity style={[s.navBtn, index === 0 && s.navBtnDisabled]} onPress={goPrev} disabled={index === 0}>
+            <Text style={s.navBtnText}>Prev</Text>
+          </TouchableOpacity>
+          <Text style={s.navLabel}>{index + 1} of {PHOTOS.length}</Text>
+          <TouchableOpacity style={s.navBtn} onPress={goNext}>
+            <Text style={s.navBtnText}>{index === PHOTOS.length - 1 ? 'Finish' : 'Next'}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
+    </Screen>
   );
 }
 
@@ -121,7 +125,7 @@ const s = StyleSheet.create({
 
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingTop: 58, paddingBottom: 14,
+    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14,
     borderBottomWidth: 1, borderBottomColor: 'rgba(245,242,234,0.08)',
   },
   headerLabel: { fontFamily: typography.body, fontSize: 11, color: colors.gold, letterSpacing: 2, fontWeight: '600' },
@@ -174,7 +178,7 @@ const s = StyleSheet.create({
 
   navRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingBottom: 28, paddingTop: 4,
+    paddingHorizontal: 16, paddingBottom: 12, paddingTop: 4,
   },
   navBtn:         { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.darkSheet, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(245,242,234,0.1)' },
   navBtnDisabled: { opacity: 0.3 },

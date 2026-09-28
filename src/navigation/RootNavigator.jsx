@@ -41,6 +41,7 @@ const Tab   = createBottomTabNavigator();
 // ─── Tab Navigator (3 tabs only) ─────────────────────────────────────────────
 function MainTabs() {
   const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 12);
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -49,8 +50,8 @@ function MainTabs() {
           backgroundColor: 'rgba(245,242,234,0.97)',
           borderTopColor: 'rgba(32,33,30,0.08)',
           borderTopWidth: 1,
-          height: 54 + insets.bottom,
-          paddingBottom: insets.bottom + 6,
+          height: 64 + bottomPad,
+          paddingBottom: bottomPad + 8,
           paddingTop: 10,
         },
         tabBarActiveTintColor: colors.ink,

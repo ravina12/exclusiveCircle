@@ -1,42 +1,47 @@
 // src/screens/explore/ExploreScreen.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, TextInput,
+  Image, ActivityIndicator, RefreshControl,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors, typography, avatarGradients } from '../../theme';
-import { SearchIcon, HeartIcon } from '../../components/common';
+import { SearchIcon, HeartIcon, Screen, gradientFor } from '../../components/common';
+import { discoverCircles, fetchInterests } from '../../services/api';
 
-const DISTANCES = ['5km', '10km', '25km', 'Anywhere'];
-const CATEGORIES = ['All', 'Sports', 'Gaming', 'Movies', 'Music', 'Books', 'Food', 'Tech'];
-
-const GROUPS = [
-  { id: '1', name: 'Premier League Nerds', cat: 'Sports', dist: '3.2km', members: '7/8', full: false, g: 0 },
-  { id: '2', name: 'IPL Super Fans',        cat: 'Sports', dist: '1.1km', members: '8/8', full: true,  g: 1 },
-  { id: '3', name: 'Slam Serve Club',       cat: 'Sports', dist: '8.7km', members: '4/8', full: false, g: 2 },
-  { id: '4', name: 'Fight IQ',              cat: 'Sports', dist: '12km',  members: '6/8', full: false, g: 3 },
-];
+const PAGE_SIZE = 20;
 
 function GroupTile({ item, saved, onSave, onPress }) {
+  const g = gradientFor(item.id);
+  const full = item.spotsLeft === 0;
+  const capacity = item.memberCount + item.spotsLeft;
+  const cover = item.coverPhoto || item.photo;
   return (
     <TouchableOpacity style={styles.tile} onPress={onPress} activeOpacity={0.9}>
-      <LinearGradient colors={avatarGradients[item.g]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={avatarGradients[g]} style={StyleSheet.absoluteFill} />
+      {!!cover && <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} />}
 
-      <LinearGradient
-        colors={avatarGradients[(item.g + 3) % avatarGradients.length]}
-        style={styles.tileAvatar}
-      />
+      {item.photo ? (
+        <Image source={{ uri: item.photo }} style={styles.tileAvatar} />
+      ) : (
+        <LinearGradient
+          colors={avatarGradients[(g + 3) % avatarGradients.length]}
+          style={styles.tileAvatar}
+        />
+      )}
 
       <TouchableOpacity style={styles.tileSave} onPress={onSave} hitSlop={8}>
         <HeartIcon size={13} filled={saved} />
       </TouchableOpacity>
 
       <View style={styles.tileCaption}>
-        <Text style={styles.tileCat}>{item.cat}</Text>
+        <Text style={styles.tileCat} numberOfLines={1}>{item.interests?.[0]?.name ?? 'Circle'}</Text>
         <Text style={styles.tileName} numberOfLines={1}>{item.name}</Text>
         <View style={styles.tileMetaRow}>
-          <View style={[styles.liveDot, item.full && styles.liveDotFull]} />
-          <Text style={styles.tileMeta}>{item.full ? `${item.members} full` : `${item.members} · ${item.dist}`}</Text>
+          <View style={[styles.liveDot, full && styles.liveDotFull]} />
+          <Text style={styles.tileMeta}>
+            {full ? `${capacity}/${capacity} full` : `${item.memberCount}/${capacity} · ${item.spotsLeft} left`}
+          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -44,75 +49,154 @@ function GroupTile({ item, saved, onSave, onPress }) {
 }
 
 export default function ExploreScreen({ navigation }) {
-  const [activeDist, setActiveDist] = useState('5km');
-  const [activeCat, setActiveCat] = useState('Sports');
+  const [interests, setInterests] = useState([]); // flat [{ id, name }]
+  const [activeInterest, setActiveInterest] = useState(null); // null = All
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState(''); // debounced search
+  const [circles, setCircles] = useState([]);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const [saved, setSaved] = useState({});
+  const requestId = useRef(0);
 
   const toggleSave = id => setSaved(s => ({ ...s, [id]: !s[id] }));
 
+  useEffect(() => {
+    fetchInterests()
+      .then(groups => setInterests(groups.flatMap(gr => gr.tags)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const load = useCallback(async ({ refresh = false } = {}) => {
+    const id = ++requestId.current;
+    if (refresh) setRefreshing(true); else setLoading(true);
+    setError(null);
+    try {
+      const page = await discoverCircles({ search: query, interestId: activeInterest, limit: PAGE_SIZE });
+      if (id !== requestId.current) return; // a newer filter superseded this request
+      setCircles(page?.items ?? []);
+      setNextCursor(page?.nextCursor ?? null);
+    } catch (e) {
+      if (id === requestId.current) setError(e.message);
+    } finally {
+      if (id === requestId.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, [query, activeInterest]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore || loading) return;
+    const id = requestId.current;
+    setLoadingMore(true);
+    try {
+      const page = await discoverCircles({
+        search: query, interestId: activeInterest, cursor: nextCursor, limit: PAGE_SIZE,
+      });
+      if (id !== requestId.current) return;
+      setCircles(prev => [...prev, ...(page?.items ?? [])]);
+      setNextCursor(page?.nextCursor ?? null);
+    } catch {} finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const openCircle = item => {
+    if (item.spotsLeft === 0) return;
+    navigation?.navigate?.('Quiz', { circleId: item.id, groupName: item.name });
+  };
+
+  const header = (
+    <View>
+      <Text style={styles.eyebrow}>Explore</Text>
+      <Text style={styles.title}>Find your circle.</Text>
+
+      <View style={styles.searchBar}>
+        <SearchIcon />
+        <TextInput
+          placeholder="Search circles"
+          placeholderTextColor={colors.goldText}
+          style={styles.searchInput}
+          value={search}
+          onChangeText={setSearch}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        {[{ id: null, name: 'All' }, ...interests].map(c => (
+          <TouchableOpacity
+            key={c.id ?? 'all'}
+            onPress={() => setActiveInterest(c.id)}
+            style={[styles.chip, activeInterest === c.id && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, activeInterest === c.id && styles.chipTextActive]}>{c.name}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
+  const empty = loading ? (
+    <ActivityIndicator color={colors.gold} style={styles.stateBox} />
+  ) : (
+    <View style={styles.stateBox}>
+      <Text style={styles.stateText}>{error ?? 'No circles found.'}</Text>
+      {!!error && (
+        <TouchableOpacity onPress={() => load()}>
+          <Text style={styles.retry}>Try again</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
   return (
-    <View style={styles.container}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.eyebrow}>Explore</Text>
-        <Text style={styles.title}>Find your circle.</Text>
-
-        <View style={styles.searchBar}>
-          <SearchIcon />
-          <TextInput
-            placeholder="Search circles"
-            placeholderTextColor={colors.goldText}
-            style={styles.searchInput}
-          />
-        </View>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {DISTANCES.map(d => (
-            <TouchableOpacity
-              key={d}
-              onPress={() => setActiveDist(d)}
-              style={[styles.chip, activeDist === d && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, activeDist === d && styles.chipTextActive]}>{d}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {CATEGORIES.map(c => (
-            <TouchableOpacity
-              key={c}
-              onPress={() => setActiveCat(c)}
-              style={[styles.chip, activeCat === c && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, activeCat === c && styles.chipTextActive]}>{c}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
+    <Screen edges={['top']}>
+      <View style={styles.container}>
         <FlatList
-          data={GROUPS}
+          data={loading ? [] : circles}
           keyExtractor={i => i.id}
           numColumns={2}
-          scrollEnabled={false}
           columnWrapperStyle={styles.gridRow}
-          contentContainerStyle={styles.gridContent}
+          contentContainerStyle={styles.scroll}
+          ListHeaderComponent={header}
+          ListEmptyComponent={empty}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.gold} style={styles.footerSpinner} /> : null}
+          ItemSeparatorComponent={Separator}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.4}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => load({ refresh: true })} tintColor={colors.gold} />
+          }
           renderItem={({ item }) => (
             <GroupTile
               item={item}
               saved={!!saved[item.id]}
               onSave={() => toggleSave(item.id)}
-              onPress={() => !item.full && navigation?.navigate?.('Quiz', { groupId: item.id, groupName: item.name })}
+              onPress={() => openCircle(item)}
             />
           )}
         />
-      </ScrollView>
-    </View>
+      </View>
+    </Screen>
   );
 }
+
+const Separator = () => <View style={styles.separator} />;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
@@ -135,7 +219,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { fontFamily: typography.body, flex: 1, fontSize: 14.5, color: colors.ink },
 
-  chipRow: { gap: 8, paddingVertical: 6, paddingBottom: 8 },
+  chipRow: { gap: 8, paddingTop: 14, paddingBottom: 14 },
   chip: {
     paddingHorizontal: 15, paddingVertical: 9, borderRadius: 999,
     borderWidth: 1.5, borderColor: 'rgba(32,33,30,0.12)', backgroundColor: colors.card,
@@ -145,10 +229,16 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.cream },
 
   gridRow: { gap: 14 },
-  gridContent: { paddingTop: 8, gap: 14 },
+  separator: { height: 14 },
+  footerSpinner: { marginTop: 16 },
+
+  stateBox: { paddingVertical: 48, alignItems: 'center', gap: 10 },
+  stateText: { fontFamily: typography.body, fontSize: 13.5, color: 'rgba(32,33,30,0.55)', textAlign: 'center' },
+  retry: { fontFamily: typography.body, fontSize: 13, fontWeight: '600', color: colors.goldText },
 
   tile: {
     flex: 1,
+    maxWidth: '48%',
     borderRadius: 16,
     overflow: 'hidden',
     aspectRatio: 3 / 4,

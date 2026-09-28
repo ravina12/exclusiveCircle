@@ -6,7 +6,7 @@ import {
   ActionSheetIOS, KeyboardAvoidingView,
 } from 'react-native';
 import { colors, typography } from '../../theme';
-import { BackButton, PlusIcon, CheckIcon } from '../../components/common';
+import { BackButton, PlusIcon, CheckIcon, Screen } from '../../components/common';
 import { fetchInterests, updateProfile } from '../../services/api';
 import { pickAndUpload, getOptimisedUrl } from '../../services/cloudinaryService';
 
@@ -109,141 +109,143 @@ export default function EditProfileScreen({ navigation, route }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      {/* Top bar */}
-      <View style={styles.topBar}>
-        <BackButton onPress={() => navigation.goBack()} />
-        <TouchableOpacity onPress={handleSave} disabled={saving} activeOpacity={0.7}>
-          {saving
-            ? <ActivityIndicator color={colors.gold} size="small" />
-            : <Text style={styles.doneText}>Done</Text>
-          }
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+    <Screen>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <Text style={styles.title}>Edit profile.</Text>
-
-        {/* Photo */}
-        <View style={styles.photoWrap}>
-          <TouchableOpacity style={styles.photoCircle} onPress={handlePhotoPress} activeOpacity={0.85}>
-            {photoUploading ? (
-              <ActivityIndicator color={colors.gold} />
-            ) : photoUrl ? (
-              <>
-                <Image source={{ uri: getOptimisedUrl(photoUrl, 200, 200) }} style={styles.photoImg} />
-                <View style={styles.photoCheckBadge}>
-                  <CheckIcon size={18} />
-                </View>
-              </>
-            ) : (
-              <PlusIcon size={26} color="rgba(32,33,30,0.4)" />
-            )}
+        {/* Top bar */}
+        <View style={styles.topBar}>
+          <BackButton onPress={() => navigation.goBack()} />
+          <TouchableOpacity onPress={handleSave} disabled={saving} activeOpacity={0.7}>
+            {saving
+              ? <ActivityIndicator color={colors.gold} size="small" />
+              : <Text style={styles.doneText}>Done</Text>
+            }
           </TouchableOpacity>
-          <Text style={styles.photoHint} onPress={handlePhotoPress}>
-            {photoUrl ? 'Change photo' : 'Add photo'}
-          </Text>
         </View>
 
-        {/* Display Name */}
-        <Text style={styles.fieldLabel}>NAME</Text>
-        <View style={styles.inputWrap}>
-          <TextInput
-            style={styles.input}
-            value={displayName}
-            onChangeText={setDisplayName}
-            placeholder="Your name"
-            placeholderTextColor={colors.goldText}
-            selectionColor={colors.gold}
-          />
-        </View>
-
-        {/* Bio */}
-        <Text style={styles.fieldLabel}>BIO</Text>
-        <View style={[styles.inputWrap, styles.inputWrapTall]}>
-          <TextInput
-            style={[styles.input, styles.inputMulti]}
-            value={bio}
-            onChangeText={setBio}
-            placeholder="A line about you"
-            placeholderTextColor={colors.goldText}
-            multiline
-            numberOfLines={3}
-            textAlignVertical="top"
-            selectionColor={colors.gold}
-          />
-        </View>
-
-        {/* Gender */}
-        <Text style={styles.fieldLabel}>GENDER</Text>
-        <View style={styles.pillRow}>
-          {GENDERS.map(g => {
-            const sel = gender === g.id;
-            return (
-              <TouchableOpacity
-                key={g.id}
-                style={[styles.pill, sel && styles.pillSel]}
-                onPress={() => setGender(g.id)}
-                activeOpacity={0.75}
-              >
-                <Text style={[styles.pillText, sel && styles.pillTextSel]}>{g.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {/* Interests */}
-        <View style={styles.interestHeader}>
-          <Text style={styles.fieldLabel}>INTERESTS</Text>
-          <Text style={styles.interestCount}>{interests.length} of 5 selected</Text>
-        </View>
-        {interestsLoading ? (
-          <ActivityIndicator color={colors.gold} style={{ marginTop: 16 }} />
-        ) : (
-          interestCategories.map(cat => (
-            <View key={cat.id} style={styles.catSection}>
-              <Text style={styles.catTitle}>{cat.label}</Text>
-              <View style={styles.pillRow}>
-                {cat.tags.map(tag => {
-                  const sel = interests.includes(tag.id);
-                  return (
-                    <TouchableOpacity
-                      key={tag.id}
-                      onPress={() => toggleInterest(tag)}
-                      style={[styles.pill, sel && styles.pillSel]}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[styles.pillText, sel && styles.pillTextSel]}>{tag.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          ))
-        )}
-
-        <TouchableOpacity
-          style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
-          onPress={handleSave}
-          activeOpacity={0.85}
-          disabled={saving}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          {saving
-            ? <ActivityIndicator color={colors.dark} />
-            : <Text style={styles.saveBtnText}>Save changes</Text>
-          }
-        </TouchableOpacity>
+          <Text style={styles.title}>Edit profile.</Text>
 
-        <View style={{ height: 20 }} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+          {/* Photo */}
+          <View style={styles.photoWrap}>
+            <TouchableOpacity style={styles.photoCircle} onPress={handlePhotoPress} activeOpacity={0.85}>
+              {photoUploading ? (
+                <ActivityIndicator color={colors.gold} />
+              ) : photoUrl ? (
+                <>
+                  <Image source={{ uri: getOptimisedUrl(photoUrl, 200, 200) }} style={styles.photoImg} />
+                  <View style={styles.photoCheckBadge}>
+                    <CheckIcon size={18} />
+                  </View>
+                </>
+              ) : (
+                <PlusIcon size={26} color="rgba(32,33,30,0.4)" />
+              )}
+            </TouchableOpacity>
+            <Text style={styles.photoHint} onPress={handlePhotoPress}>
+              {photoUrl ? 'Change photo' : 'Add photo'}
+            </Text>
+          </View>
+
+          {/* Display Name */}
+          <Text style={styles.fieldLabel}>NAME</Text>
+          <View style={styles.inputWrap}>
+            <TextInput
+              style={styles.input}
+              value={displayName}
+              onChangeText={setDisplayName}
+              placeholder="Your name"
+              placeholderTextColor={colors.goldText}
+              selectionColor={colors.gold}
+            />
+          </View>
+
+          {/* Bio */}
+          <Text style={styles.fieldLabel}>BIO</Text>
+          <View style={[styles.inputWrap, styles.inputWrapTall]}>
+            <TextInput
+              style={[styles.input, styles.inputMulti]}
+              value={bio}
+              onChangeText={setBio}
+              placeholder="A line about you"
+              placeholderTextColor={colors.goldText}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              selectionColor={colors.gold}
+            />
+          </View>
+
+          {/* Gender */}
+          <Text style={styles.fieldLabel}>GENDER</Text>
+          <View style={styles.pillRow}>
+            {GENDERS.map(g => {
+              const sel = gender === g.id;
+              return (
+                <TouchableOpacity
+                  key={g.id}
+                  style={[styles.pill, sel && styles.pillSel]}
+                  onPress={() => setGender(g.id)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.pillText, sel && styles.pillTextSel]}>{g.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Interests */}
+          <View style={styles.interestHeader}>
+            <Text style={styles.fieldLabel}>INTERESTS</Text>
+            <Text style={styles.interestCount}>{interests.length} of 5 selected</Text>
+          </View>
+          {interestsLoading ? (
+            <ActivityIndicator color={colors.gold} style={{ marginTop: 16 }} />
+          ) : (
+            interestCategories.map(cat => (
+              <View key={cat.id} style={styles.catSection}>
+                <Text style={styles.catTitle}>{cat.label}</Text>
+                <View style={styles.pillRow}>
+                  {cat.tags.map(tag => {
+                    const sel = interests.includes(tag.id);
+                    return (
+                      <TouchableOpacity
+                        key={tag.id}
+                        onPress={() => toggleInterest(tag)}
+                        style={[styles.pill, sel && styles.pillSel]}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={[styles.pillText, sel && styles.pillTextSel]}>{tag.name}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ))
+          )}
+
+          <TouchableOpacity
+            style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+            onPress={handleSave}
+            activeOpacity={0.85}
+            disabled={saving}
+          >
+            {saving
+              ? <ActivityIndicator color={colors.dark} />
+              : <Text style={styles.saveBtnText}>Save changes</Text>
+            }
+          </TouchableOpacity>
+
+          <View style={{ height: 20 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
@@ -255,7 +257,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 58,
+    paddingTop: 14,
     paddingBottom: 8,
   },
   doneText: { fontFamily: typography.body, fontSize: 14, fontWeight: '600', color: colors.gold, padding: 4 },
